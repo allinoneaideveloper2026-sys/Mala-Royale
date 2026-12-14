@@ -1,9 +1,10 @@
 import React from 'react';
-import { BagIcon, HeartIcon, SearchIcon } from './Icons';
+import { BagIcon, HeartIcon, SearchIcon, UserIcon } from './Icons';
 
 /** Sticky header: logo, category menu, search, saved items and the bag. */
 export default function SiteHeader({
   links,
+  account,
   onHome,
   search,
   onSearch,
@@ -17,6 +18,8 @@ export default function SiteHeader({
 }: {
   /** Page links such as About us and Contact. */
   links: Array<{ label: string; onClick: () => void }>;
+  /** The shopper's profile button (or Sign in when signed out). */
+  account?: { signedIn: boolean; label: string; onClick: () => void };
   onHome: () => void;
   search: string;
   onSearch: (value: string) => void;
@@ -42,6 +45,12 @@ export default function SiteHeader({
           </div>
         )}
         <div style={{ display: 'flex', gap: '0.2rem', marginLeft: shopping ? 0 : 'auto' }}>
+          {shopping && account && (
+            <button type="button" className="mr-icon-btn mr-account" onClick={account.onClick} aria-label={account.signedIn ? `${tr('My profile')}: ${account.label}` : tr('Sign in')} title={account.label}>
+              <UserIcon />
+              <span className="mr-account-label">{account.signedIn ? tr('Profile') : tr('Sign in')}</span>
+            </button>
+          )}
           {shopping && (
             <button type="button" className="mr-icon-btn" onClick={onWishlist} aria-pressed={wishlistActive} aria-label={`${tr('Saved items')} (${wishlistCount})`} style={wishlistActive ? { background: 'var(--mr-tint-strong)' } : undefined}>
               <HeartIcon filled={wishlistActive} />

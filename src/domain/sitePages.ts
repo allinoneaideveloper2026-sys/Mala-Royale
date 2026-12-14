@@ -18,20 +18,31 @@ export const FINAL_SALE_LINE = 'FINAL SALE: once your order is confirmed there i
 export const DEFAULT_PAGES: SitePages = {
   about: {
     title: 'About us',
-    body: `## Where Tradition Meets Royalty
+    body: `## Our story: where tradition meets royalty
 
-{{shop}} is a boutique for premium sarees, finished with custom Kuchu (tassel) work. Every saree is chosen for its weave, its colours and the way it drapes, and every Kuchu is matched to the saree by our design experts so the colours sit together beautifully.
+A fashion boutique for the woman who loves to stand out: niche, genuine, trending and luxurious pieces, chosen with love.
 
-## What makes us different
+{{shop}} is a home-grown boutique with a big dream: to celebrate and empower women through fashion. Every saree and custom Kuchu (tassel) we offer is chosen with care, because we believe that when a woman feels beautiful, she feels unstoppable.
 
-- **Chosen with care:** each saree is checked by hand before it is listed.
-- **Kuchu work by design experts:** the Kuchu design and its thread colours are matched to the saree's colour combination for you.
-- **Honest photos and details:** we show real photographs, colours and sizes, with an item ID on every piece.
-- **Personal service:** talk to us on WhatsApp before or after you order.
+We bring you the best of the market: genuine, trending and luxury pieces at the best prices, with offers made to delight you.
 
-## Our promise
+## What we stand for
 
-We want every saree to feel special when it arrives. If anything is unclear about a colour, a Kuchu or delivery, ask us before you order.`,
+- **Genuine:** every piece is authentic and carefully checked before it reaches you.
+- **Luxury, fairly priced:** premium quality at the best prices, with offers you will love.
+- **Always trending:** fresh arrivals that follow what women love right now.
+- **Empowering women:** a home business built with passion, celebrating women and their dreams.
+- **Hassle-free:** simple ordering, clear updates and caring support at every step.
+
+## Kuchu work by design experts
+
+The Kuchu design and its thread colours are matched to your saree's colour combination by our design experts, so everything sits together beautifully. Real photographs, colours and sizes are shown, and every piece has an item ID.
+
+## Our goal
+
+To build a dream that grows with you, showcasing the talent and creativity of women, and making every customer feel special, confident and cared for.
+
+We built this website to reach customers across India and give you a smooth, hassle-free experience, from browsing and ordering to delivery at your doorstep. Thank you for being part of our journey.`,
   },
   contact: {
     title: 'Contact us',

@@ -7,3 +7,4 @@ export const BagIcon = () => <svg {...base}><path d="M6 8h12l-1 12H7L6 8Z" /><pa
 export const HeartIcon = ({ filled = false }: { filled?: boolean }) => (
   <svg {...base} fill={filled ? 'currentColor' : 'none'}><path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9Z" /></svg>
 );
+export const UserIcon = () => <svg {...base}><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>;

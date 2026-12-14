@@ -142,6 +142,10 @@ export interface PincodeCheck {
 
 export interface SavedDeliveryAddress extends CustomerAddress {
   id: string;
+  /** A short name such as Home or Work. */
+  label?: string;
+  /** The customer's primary address: pre-selected at checkout. Only one address is primary. */
+  isPrimary?: boolean;
 }
 
 export interface ParcelParty {
@@ -234,6 +238,8 @@ export interface Order {
   courierRule?: 'A' | 'B' | 'C';
   courierWaived?: boolean;
   courierRuleReason?: string;
+  /** The customer's automatic ID (CUST-...), when they ordered while signed in with Gmail. */
+  customerId?: string;
   consent?: Consent;
   /** When the customer accepted the final-sale rule (orders with a Kuchu). */
   finalSaleAcceptedAt?: string;

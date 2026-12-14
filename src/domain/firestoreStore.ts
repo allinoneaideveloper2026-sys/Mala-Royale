@@ -19,6 +19,8 @@ import { CONFIG } from '../config';
 import { loadWithCache, writeCache } from './cache';
 import { validateRefundDetails } from './refund';
 import { isValidUpiId } from './upi';
+import { DEFAULT_HOST_ALERTS, validateGroupTarget, type HostAlertSettings } from './hostAlerts';
+import { cleanWhatsApp, generateCustomerId, validateProfileFields, type CustomerProfile } from './profile';
 import { designKeyFor } from './itemCode';
 import { mergePages, type SitePages } from './sitePages';
 import { activeQuantityByProduct, refundShare, rejectLine } from './orderItems';
@@ -375,6 +377,72 @@ export async function savePopular(ids: string[]): Promise<void> {
   await setDoc(doc(db, 'settings', 'popular'), { ids: ids.slice(0, 12), updatedAt: new Date().toISOString() });
 }
 
+// ---------------------------------------------------------------------------------------------
+// Customer profile. The Customer ID is created once, on the first Gmail sign-in, and reserved so two customers can never share one.
+// ---------------------------------------------------------------------------------------------
+export async function ensureCustomerProfile(uid: string, gmail: string): Promise<CustomerProfile> {
+  const db = requireFirestore();
+  const profileRef = doc(db, 'customers', uid);
+  return runTransaction(db, async transaction => {
+    const existing = await transaction.get(profileRef);
+    if (existing.exists()) return existing.data() as CustomerProfile;
+    const now = new Date().toISOString();
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      const customerId = generateCustomerId();
+      const reservationRef = doc(db, 'customerIds', customerId);
+      if ((await transaction.get(reservationRef)).exists()) continue;
+      const profile: CustomerProfile = { customerId, gmail, name: '', whatsappNumber: '', createdAt: now, updatedAt: now };
+      transaction.set(reservationRef, { uid, at: now });
+      transaction.set(profileRef, profile);
+      return profile;
+    }
+    throw new Error('Could not create your customer ID. Please try again.');
+  });
+}
+
+export function subscribeCustomerProfile(uid: string, onChange: (profile: CustomerProfile | null) => void, onError: (error: Error) => void) {
+  const db = requireFirestore();
+  return onSnapshot(doc(db, 'customers', uid), snapshot => onChange(snapshot.exists() ? snapshot.data() as CustomerProfile : null), onError);
+}
+
+export async function saveCustomerProfile(uid: string, fields: { name: string; whatsappNumber: string }): Promise<void> {
+  const problem = validateProfileFields(fields);
+  if (problem) throw new Error(problem);
+  const db = requireFirestore();
+  await updateDoc(doc(db, 'customers', uid), { name: fields.name.trim(), whatsappNumber: cleanWhatsApp(fields.whatsappNumber), updatedAt: new Date().toISOString() });
+}
+
+/** Makes one saved address the primary one (and every other address not primary), in one step. */
+export async function setPrimaryAddress(uid: string, addresses: Array<{ id: string; isPrimary?: boolean }>, addressId: string): Promise<void> {
+  const db = requireFirestore();
+  const batch = writeBatch(db);
+  addresses.forEach(address => {
+    const shouldBePrimary = address.id === addressId;
+    if (Boolean(address.isPrimary) !== shouldBePrimary) batch.update(doc(db, 'users', uid, 'addresses', address.id), { isPrimary: shouldBePrimary });
+  });
+  await batch.commit();
+}
+
+// New-order alerts for the shop team. Kept in the staff-only area because a group invite link must not be public.
+export function subscribeHostAlertSettings(onChange: (settings: HostAlertSettings) => void, onError: (error: Error) => void) {
+  const db = requireFirestore();
+  return onSnapshot(doc(db, 'hostPrivate', 'hostAlerts'), snapshot => {
+    const data = snapshot.exists() ? snapshot.data() : undefined;
+    onChange({
+      groupLink: data && typeof data.groupLink === 'string' ? data.groupLink : DEFAULT_HOST_ALERTS.groupLink,
+      active: data ? data.active === true : DEFAULT_HOST_ALERTS.active,
+      updatedAt: data && typeof data.updatedAt === 'string' ? data.updatedAt : undefined,
+    });
+  }, onError);
+}
+
+export async function saveHostAlertSettings(settings: HostAlertSettings): Promise<void> {
+  const problem = validateGroupTarget(settings.groupLink);
+  if (problem) throw new Error(problem);
+  const db = requireFirestore();
+  await setDoc(doc(db, 'hostPrivate', 'hostAlerts'), { groupLink: settings.groupLink.trim(), active: settings.active, updatedAt: new Date().toISOString() });
+}
+
 // Offers ("spend ₹5,000, get 5% off"). Customers read them (cached for 2 minutes); staff see changes live.
 const OFFERS_TTL_MS = 2 * 60 * 1000;
 
@@ -493,6 +561,7 @@ export async function createCloudOrder(
   finalSaleAcceptedAt?: string,
   consent?: Consent,
   discount?: AppliedDiscount,
+  customerId?: string,
 ): Promise<Order> {
   const db = requireFirestore();
   if (!courierNoticeAccepted) throw new Error('Courier charge notice must be accepted prior to order placement.');
@@ -518,6 +587,7 @@ export async function createCloudOrder(
     ...(finalSaleAcceptedAt ? { finalSaleAcceptedAt } : {}),
     ...(consent ? { consent } : {}),
     ...(discount ? { discount, subtotal: items.reduce((sum, line) => sum + line.price * line.quantity, 0) } : {}),
+    ...(customerId ? { customerId } : {}),
   };
   const order: Order = {
     orderId,

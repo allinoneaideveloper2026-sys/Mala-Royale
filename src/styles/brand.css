@@ -229,3 +229,60 @@ button, input, select, textarea { font-family: inherit; }
 .mr-offer-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--mr-gold); display: inline-block; }
 @keyframes mr-shine { from { background-position: 150% 0; } to { background-position: -150% 0; } }
 @media (prefers-reduced-motion: reduce) { .mr-offer::before { animation: none; } }
+
+/* ---------- profile button in the header ---------- */
+.mr-account { width: auto; padding: 0 0.7rem; gap: 0.35rem; border-radius: 999px; }
+.mr-account-label { font-size: 0.8rem; font-weight: 600; max-width: 6.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 520px) { .mr-account-label { display: none; } .mr-account { padding: 0; width: 42px; } }
+
+/* ============================================================
+   Compact home sections (less scrolling): category, colour, recently viewed / popular, featured
+   ============================================================ */
+.mr-row-title { margin: 1.1rem 0 0.4rem; }
+.mr-row-title h2 { font-size: clamp(1.15rem, 2.6vw, 1.45rem); }
+.mr-tiles { gap: 0.8rem; padding: 0.2rem 0.2rem 0.5rem; }
+.mr-tile { width: 76px; }
+.mr-tile-img { width: 62px; height: 62px; margin-bottom: 0.3rem; padding: 2px; }
+.mr-tile-img > span { border-width: 2px; }
+.mr-tile-label { font-size: 0.7rem; }
+.mr-colors { gap: 0.5rem; padding: 0.1rem 0.2rem 0.4rem; }
+.mr-color { font-size: 0.68rem; gap: 0.2rem; }
+.mr-color-dot { width: 30px; height: 30px; }
+.mr-rail { gap: 0.6rem; padding: 0.1rem 0.2rem 0.5rem; }
+.mr-rail button { flex: 0 0 104px; border-radius: 10px; }
+.mr-rail img { aspect-ratio: 1 / 1; }
+.mr-rail span { padding: 0.3rem 0.4rem; font-size: 0.7rem; line-height: 1.25; }
+.mr-section { margin: 1.4rem auto; }
+.mr-section-title { font-size: clamp(1.25rem, 3vw, 1.65rem); margin-bottom: 0.2rem; }
+.mr-section-sub { margin-bottom: 0.7rem; font-size: 0.88rem; }
+.mr-showcase { gap: 0.7rem; padding: 0.3rem 0.2rem 0.7rem; }
+.mr-showcase-card { flex: 0 0 min(150px, 46vw); border-radius: 12px; }
+.mr-showcase-media { height: 150px; }
+.mr-showcase-body { padding: 0.45rem 0.6rem 0.6rem; }
+.mr-showcase-name { font-size: 0.82rem; }
+.mr-showcase-price { font-size: 0.82rem; }
+.mr-showcase-cta { display: none; }
+.mr-showcase-card:hover { transform: translateY(-4px); }
+@media (min-width: 900px) { .mr-tile { width: 84px; } .mr-tile-img { width: 68px; height: 68px; } }
+
+/* ============================================================
+   Offer banner: its own clearly separated strip, never merged into the hero banner below it
+   ============================================================ */
+.mr-offer { z-index: 1; margin: 0; border-bottom: 3px solid var(--mr-gold); box-shadow: 0 6px 14px rgba(11, 20, 40, 0.18); }
+.mr-offer + .mr-hero { margin-top: 0.7rem; }
+.mr-offer-inner { padding: 0.5rem 0.9rem; gap: 0.6rem; justify-content: center; }
+.mr-offer-title { font-size: 0.82rem; letter-spacing: 0.12em; }
+.mr-offer-line { font-size: clamp(1.02rem, 2.6vw, 1.45rem); }
+.mr-offer-small { font-size: 0.7rem; }
+.mr-offer-inner > div { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.mr-offer-inner .mr-btn { flex: 0 0 auto; padding: 0.4rem 1rem !important; font-size: 0.8rem; }
+.mr-offer-spark { font-size: 1.2rem; }
+@media (max-width: 560px) {
+  .mr-offer-spark { display: none; }
+  .mr-offer-inner { flex-direction: column; gap: 0.35rem; padding: 0.5rem 0.7rem 0.6rem; }
+  .mr-offer-inner > div { flex: 0 0 auto; width: 100%; }
+  .mr-offer + .mr-hero { margin-top: 0.5rem; }
+}
+.mr-hero { position: relative; z-index: 0; }
+.mr-header { z-index: 60; }
+.mr-announce { position: relative; z-index: 2; line-height: 1.35; }

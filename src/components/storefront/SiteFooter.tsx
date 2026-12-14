@@ -3,6 +3,7 @@ import type { SitePageKey, SitePages } from '../../domain/sitePages';
 
 /** Footer: help block, page links and the brand line (same layout idea as the reference store). */
 export default function SiteFooter({
+  onReport,
   statsOn,
   onStats,
   pages,
@@ -11,6 +12,7 @@ export default function SiteFooter({
   onOpen,
   tr,
 }: {
+  onReport: () => void;
   statsOn: boolean;
   onStats: (on: boolean) => void;
   pages: SitePages;
@@ -42,6 +44,7 @@ export default function SiteFooter({
             {link('about')}
             {link('contact')}
             {link('terms')}
+            <li><button type="button" onClick={onReport} style={{ background: 'none', border: 0, padding: 0, color: 'inherit', cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: '3px', font: 'inherit' }}>{tr('Report a problem')}</button></li>
           </ul>
         </div>
       </div>

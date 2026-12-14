@@ -13,8 +13,13 @@ import ProductQuickView from './components/storefront/ProductQuickView';
 import { HeartIcon } from './components/storefront/Icons';
 import SiteFooter from './components/storefront/SiteFooter';
 import SitePageView from './components/storefront/SitePageView';
+import CustomerProfileModal from './components/profile/CustomerProfileModal';
+import ReportProblemModal from './components/storefront/ReportProblemModal';
+import { canUseProfile, defaultAddress, ensurePrimary, nextAddressLabel, sortAddresses, type CustomerProfile } from './domain/profile';
 import SitePagesEditor from './components/host/SitePagesEditor';
 import OfferBanner from './components/storefront/OfferBanner';
+import HostAlertSettings from './components/host/HostAlertSettings';
+import { DEFAULT_HOST_ALERTS, composeHostAlert, parseGroupTarget, shareLink, type HostAlertSettings as HostAlertSettingsData } from './domain/hostAlerts';
 import DiscountRulesEditor from './components/host/DiscountRulesEditor';
 import { benefitText, bestDiscount, nextOffer, type DiscountRule } from './domain/discounts';
 import { DEFAULT_PAGES, fillTokens, type SitePageKey, type SitePages } from './domain/sitePages';
@@ -31,7 +36,7 @@ import { cardBadges, discountPercent, type OfferAction } from './components/AIOf
 import { useBrowsingContext } from './components/AIOfferBanner/useBrowsingContext';
 import { adjustWeight } from './analytics/insights';
 import { analyzeFeedback } from './analytics/feedback';
-import AboutSection, { type FeedbackResult } from './components/storefront/AboutSection';
+import { type FeedbackResult } from './components/storefront/AboutSection';
 import { HowItWorks, OrderTimeline, StoryShowcase, ValueStrip } from './components/storefront/StorefrontSections';
 import { productCreatedMs } from './analytics/orderMetrics';
 import { isAddressComplete } from './domain/address';
@@ -49,7 +54,7 @@ import { withTimeout, getOrderStatus, getOrderStatusStyle, newestFirst } from '.
 import { validateRefundDetails } from './domain/refund';
 import UpiPayBox from './components/checkout/UpiPayBox';
 import ConfirmDialog, { type DialogResult, type DialogReason } from './components/host/ConfirmDialog';
-import { saveDiscounts, subscribeDiscounts, savePopular, subscribePopular, saveSitePages, subscribeSitePages, deleteKuchu, publishKuchu, refreshKuchuFresh, rejectCloudOrderItem, subscribeKuchu, updateKuchu } from './domain/firestoreStore';
+import { saveHostAlertSettings, subscribeHostAlertSettings, ensureCustomerProfile, saveCustomerProfile, setPrimaryAddress, subscribeCustomerProfile, saveDiscounts, subscribeDiscounts, savePopular, subscribePopular, saveSitePages, subscribeSitePages, deleteKuchu, publishKuchu, refreshKuchuFresh, rejectCloudOrderItem, subscribeKuchu, updateKuchu } from './domain/firestoreStore';
 import KuchuManager from './components/host/KuchuManager';
 import { FINAL_SALE_HEADLINE, choiceKey, compatibleKuchu, itemCodeWithKuchu, lineKey, lineUnitPrice, lineRegularPrice } from './domain/kuchu';
 import { deleteHostRecord, deleteOrderForever, getMyHostRecord, logAudit, restoreOrder, saveHostRecord, setHostActive, softDeleteOrder, subscribeAuditLog, subscribeHostRecords, validateHostRecord } from './domain/adminStore';
@@ -131,6 +136,14 @@ export default function App() {
   const [devView, setDevView] = useState<'HOME' | 'HOST' | 'PAGES'>('HOME');
   const [sitePages, setSitePages] = useState<SitePages>(DEFAULT_PAGES);
   const [pageView, setPageView] = useState<SitePageKey | null>(null);
+  const [hostAlertSettings, setHostAlertSettings] = useState<HostAlertSettingsData>(DEFAULT_HOST_ALERTS);
+  const [newOrderAlerts, setNewOrderAlerts] = useState<Order[]>([]);
+  const seenOrderIds = useRef<Set<string>>(new Set());
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [customerProfile, setCustomerProfile] = useState<CustomerProfile | null>(null);
+  const [addressConfirmed, setAddressConfirmed] = useState(false);
+  const autoPickedAddress = useRef(false);
   const [productsReady, setProductsReady] = useState(!firebaseConfigured);
   const wishlist = useWishlist();
   const [bagToast, setBagToast] = useState<{ text: string; id: number } | null>(null);
@@ -182,7 +195,7 @@ export default function App() {
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [activeOrders, setActiveOrders] = useState<Order[]>([]);
   const [hostOrderTab, setHostOrderTab] = useState<HostOrderTab>('ACTIVE');
-  const [customerTab, setCustomerTab] = useState<'SHOP' | 'ORDERS' | 'ADDRESSES' | 'ABOUT'>('SHOP');
+  const [customerTab, setCustomerTab] = useState<'SHOP' | 'ORDERS'>('SHOP');
   const [savedAddresses, setSavedAddresses] = useState<SavedDeliveryAddress[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState('');
   const [useSavedAddress, setUseSavedAddress] = useState(false);
@@ -385,6 +398,48 @@ export default function App() {
       setPayeeDraft(upi.payeeName);
     }, error => setSyncError(error.message), { live: isStaff });
   }, [isStaff]);
+
+  // Host alert settings (staff only: the group link is private).
+  useEffect(() => {
+    if (!firebaseConfigured || !isStaff) return;
+    return subscribeHostAlertSettings(setHostAlertSettings, () => undefined);
+  }, [isStaff]);
+
+  // A card appears for each new order that comes in while the host has the dashboard open (when alerts are switched on).
+  useEffect(() => {
+    if (!isStaff) { seenOrderIds.current = new Set(); setNewOrderAlerts([]); return; }
+    const fresh: Order[] = [];
+    activeOrders.forEach(order => {
+      if (seenOrderIds.current.has(order.orderId)) return;
+      seenOrderIds.current.add(order.orderId);
+      if (order.stage === 'ORDER_RECEIVED' && Date.now() - Date.parse(order.createdAt) < 15 * 60_000) fresh.push(order);
+    });
+    if (fresh.length > 0 && hostAlertSettings.active) setNewOrderAlerts(current => [...fresh, ...current].slice(0, 4));
+  }, [activeOrders, isStaff, hostAlertSettings.active]);
+
+  // Customer profile: made once, on the first Gmail sign-in (shoppers only), then kept up to date live.
+  useEffect(() => {
+    if (!firebaseConfigured || firebaseLoading || isStaff || !googleUser || !canUseProfile(googleUser.email, googleUser.isAnonymous)) { setCustomerProfile(null); return undefined; }
+    let cancelled = false;
+    let stop: (() => void) | undefined;
+    ensureCustomerProfile(googleUser.uid, googleUser.email as string)
+      .catch(() => undefined)
+      .finally(() => { if (!cancelled) stop = subscribeCustomerProfile(googleUser.uid, setCustomerProfile, () => undefined); });
+    return () => { cancelled = true; stop?.(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [googleUser?.uid, firebaseLoading, isStaff]);
+
+  // At checkout the primary saved address is pre-selected (the shopper still has to confirm it).
+  useEffect(() => {
+    if (!isCheckoutOpen) { autoPickedAddress.current = false; setAddressConfirmed(false); return; }
+    if (autoPickedAddress.current || savedAddresses.length === 0) return;
+    const primary = defaultAddress(savedAddresses);
+    if (!primary) return;
+    autoPickedAddress.current = true;
+    setUseSavedAddress(true);
+    selectDeliveryAddress(primary.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isCheckoutOpen, savedAddresses]);
 
   // Site pages (About us, Contact, Terms): customers read them (cached); the developer edits them.
   useEffect(() => {
@@ -1188,6 +1243,41 @@ export default function App() {
     }
   };
 
+  const handleSaveProfile = async (fields: { name: string; whatsappNumber: string }) => {
+    if (!googleUser) throw new Error('Sign in with Google first.');
+    await withTimeout(saveCustomerProfile(googleUser.uid, fields), 30000, 'Saving is taking too long. Check your internet connection and try again.');
+  };
+
+  // Adds or edits a saved address from the profile (separate from the checkout form, so nothing there is disturbed).
+  const handleSaveProfileAddress = async (formAddress: CustomerAddress, options: { id?: string; label: string; makePrimary: boolean }) => {
+    if (!googleUser) throw new Error('Sign in with Google first.');
+    const id = options.id || `addr-${Date.now().toString(36)}`;
+    const makePrimary = options.makePrimary || savedAddresses.length === 0;
+    const wasPrimary = Boolean(savedAddresses.find(item => item.id === id)?.isPrimary);
+    const record: SavedDeliveryAddress = { ...formAddress, id, label: options.label, isPrimary: makePrimary || wasPrimary };
+    await withTimeout(saveCloudDeliveryAddress(googleUser.uid, record), 30000, 'Saving is taking too long. Check your internet connection and try again.');
+    if (makePrimary) {
+      const next = [...savedAddresses.filter(item => item.id !== id), record];
+      await withTimeout(setPrimaryAddress(googleUser.uid, next, id), 30000, 'Saving is taking too long. Check your internet connection and try again.');
+    }
+  };
+
+  const handleDeleteProfileAddress = async (id: string) => {
+    if (!googleUser) return;
+    await withTimeout(deleteCloudDeliveryAddress(googleUser.uid, id), 30000, 'Deleting is taking too long. Check your internet connection and try again.');
+    // If the primary address was deleted, the first remaining one becomes primary.
+    const remaining = ensurePrimary(savedAddresses.filter(item => item.id !== id));
+    const newPrimary = remaining.find(item => item.isPrimary);
+    if (newPrimary && !savedAddresses.some(item => item.id === newPrimary.id && item.isPrimary)) {
+      await setPrimaryAddress(googleUser.uid, remaining, newPrimary.id).catch(() => undefined);
+    }
+  };
+
+  const handleSetPrimaryAddress = async (id: string) => {
+    if (!googleUser) return;
+    await withTimeout(setPrimaryAddress(googleUser.uid, savedAddresses, id), 30000, 'Saving is taking too long. Check your internet connection and try again.');
+  };
+
   const handleSaveSitePages = async (pages: SitePages) => {
     if (role !== 'DEVELOPER') return;
     if (!(await askAccept('Publish these page changes?', 'About us, Contact and Terms & Conditions will show this text to customers straight away.', 'Publish pages'))) return;
@@ -1233,6 +1323,15 @@ export default function App() {
     } finally {
       setReplyBusy('');
     }
+  };
+
+  const handleSaveHostAlerts = async (settings: HostAlertSettingsData) => {
+    if (!(await askAccept('Save the new-order alert settings?', settings.active ? 'A card with a one-tap WhatsApp share button will appear for each new order.' : 'New-order alert cards will stop.', 'Save'))) return;
+    if (firebaseConfigured) {
+      await withTimeout(saveHostAlertSettings(settings), 30000, 'Saving is taking too long. Check your internet connection and try again.');
+      audit('HOST_ALERTS_CHANGED', 'settings', 'hostAlerts', `New-order alerts ${settings.active ? 'on' : 'off'}`);
+    }
+    setHostAlertSettings({ ...settings, updatedAt: new Date().toISOString() });
   };
 
   const handleSaveDiscounts = async (rules: DiscountRule[]) => {
@@ -1556,6 +1655,10 @@ export default function App() {
         alert(tr(proofProblem));
         return;
       }
+      if (useSavedAddress && !addressConfirmed) {
+        alert(tr('Please confirm your delivery address first.'));
+        return;
+      }
       if (consentEmail && !isEmail(contactEmail)) {
         alert(tr('Enter a valid email address to get updates by email, or untick the email box.'));
         return;
@@ -1602,6 +1705,7 @@ export default function App() {
           cartHasKuchu ? new Date().toISOString() : undefined,
           newConsent({ email: contactEmail, whatsapp: address.phone, consentEmail, consentWhatsapp, consentPromos }, new Date().toISOString()),
           discountApplied || undefined,
+          customerProfile?.customerId,
         )
         : globalOrderBook.createOrder(
           userEmail,
@@ -1628,9 +1732,13 @@ export default function App() {
         cacheProducts(updatedProducts);
       }
       if (saveAddressForLater && (googleUser || !firebaseConfigured)) {
+        const savedId = selectedAddressId || `address-${Date.now()}`;
+        const existingSaved = savedAddresses.find(item => item.id === savedId);
         const savedAddress: SavedDeliveryAddress = {
           ...deliveryAddress,
-          id: selectedAddressId || `address-${Date.now()}`,
+          id: savedId,
+          label: existingSaved?.label || nextAddressLabel(savedAddresses),
+          isPrimary: existingSaved ? Boolean(existingSaved.isPrimary) : savedAddresses.length === 0,
         };
         try {
           if (firebaseConfigured && googleUser) {
@@ -1854,7 +1962,6 @@ export default function App() {
       setSelectedAddressId(savedAddress.id);
       setUseSavedAddress(true);
       setEditingAddressId(null);
-      setCustomerTab('ADDRESSES');
     } catch (error) {
       setSyncError(error instanceof Error ? error.message : 'Could not save delivery address.');
     }
@@ -1880,6 +1987,7 @@ export default function App() {
   };
 
   const selectDeliveryAddress = (addressId: string) => {
+    setAddressConfirmed(false);
     const savedAddress = savedAddresses.find(saved => saved.id === addressId);
     if (!savedAddress) return;
     setSelectedAddressId(savedAddress.id);
@@ -2051,7 +2159,8 @@ export default function App() {
       {/* BOUTIQUE BRANDING */}
       <div className="mr-announce">{tr('Where Tradition Meets Royalty')}</div>
       <SiteHeader
-        links={[{ label: sitePages.about.title, onClick: () => setPageView('about') }, { label: sitePages.contact.title, onClick: () => setPageView('contact') }]}
+        links={isStaff ? [{ label: sitePages.about.title, onClick: () => setPageView('about') }, { label: sitePages.contact.title, onClick: () => setPageView('contact') }] : []}
+        account={{ signedIn: Boolean(googleUser), label: googleUser ? (customerProfile?.name || googleUser.email || tr('Profile')) : tr('Sign in'), onClick: () => { if (googleUser) setProfileOpen(true); else void handleGoogleSignIn(); } }}
         onHome={() => { setCustomerTab('SHOP'); withViewTransition(() => { setCategoryFilter('All'); setWishOnly(false); setColorFilter(''); setSearchText(''); }); }}
         search={searchText}
         onSearch={value => { setCustomerTab('SHOP'); setSearchText(value); }}
@@ -2364,6 +2473,8 @@ export default function App() {
 
             <DiscountRulesEditor key={JSON.stringify(discountRules)} rules={discountRules} onSave={handleSaveDiscounts} />
 
+            <HostAlertSettings key={`${hostAlertSettings.groupLink}|${hostAlertSettings.active}`} settings={hostAlertSettings} onSave={handleSaveHostAlerts} />
+
             </>)}
             {hostTab === 'ENQUIRIES' && (<>
             {/* Customer enquiries */}
@@ -2623,61 +2734,9 @@ export default function App() {
               >
                 {tr('Recent orders')}{activeOrders.length > 0 ? ` (${activeOrders.length})` : ''}
               </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={customerTab === 'ADDRESSES'}
-                onClick={() => setCustomerTab('ADDRESSES')}
-                style={{ padding: '0.7rem 1rem', border: 0, borderBottom: customerTab === 'ADDRESSES' ? '3px solid var(--mr-primary)' : '3px solid transparent', background: 'transparent', color: 'var(--mr-primary)', fontWeight: 'bold', cursor: 'pointer' }}
-              >
-                {tr('Addresses')}{savedAddresses.length > 0 ? ` (${savedAddresses.length})` : ''}
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={customerTab === 'ABOUT'}
-                onClick={() => setCustomerTab('ABOUT')}
-                style={{ padding: '0.7rem 1rem', border: 0, borderBottom: customerTab === 'ABOUT' ? '3px solid var(--mr-primary)' : '3px solid transparent', background: 'transparent', color: 'var(--mr-primary)', fontWeight: 'bold', cursor: 'pointer' }}
-              >
-                {tr('About')}
-              </button>
             </nav>
 
             <div key={customerTab} className="mr-tab-in">
-            {customerTab === 'ADDRESSES' && (
-              <section aria-label={tr('Saved delivery addresses')}>
-                <h2 style={{ color: 'var(--mr-primary)', marginTop: 0 }}>{tr('Delivery addresses')}</h2>
-                {firebaseConfigured && !googleUser && (
-                  <div style={{ marginBottom: '1rem' }}>
-                    <p role="status" style={{ marginTop: 0 }}>{tr('Sign in with Google to save addresses to your account.')}</p>
-                    <GoogleSignInButton onClick={() => void handleGoogleSignIn()} disabled={firebaseLoading} label={tr('Sign in with Google')} />
-                  </div>
-                )}
-                <div style={{ display: 'grid', gap: '0.7rem', marginBottom: '1.2rem' }}>
-                  {savedAddresses.map(saved => (
-                    <article key={saved.id} style={{ backgroundColor: '#fff', border: '1px solid #ddd', borderRadius: '6px', padding: '0.9rem' }}>
-                      <strong>{saved.fullName} · {saved.phone}</strong>
-                      <p style={{ margin: '0.35rem 0', color: '#555' }}>
-                        {[saved.houseNameOrNumber, saved.street1, saved.street2, saved.landmark1, saved.landmark2, saved.city, saved.taluk, saved.district, saved.state, saved.pincode, saved.country].filter(Boolean).join(', ')}
-                      </p>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                        <button type="button" onClick={() => { selectDeliveryAddress(saved.id); setCustomerTab('SHOP'); setIsCheckoutOpen(true); setCheckoutStep(1); }} style={{ padding: '0.45rem 0.7rem' }}>{tr('Use at checkout')}</button>
-                        <button type="button" onClick={() => { setAddress({ ...saved }); setEditingAddressId(saved.id); }} style={{ padding: '0.45rem 0.7rem' }}>{tr('Edit')}</button>
-                        <button type="button" onClick={() => void handleDeleteDeliveryAddress(saved.id)} style={{ padding: '0.45rem 0.7rem' }}>{tr('Delete')}</button>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-                <form onSubmit={handleSaveDeliveryAddress} style={{ backgroundColor: '#fff', border: '1px solid #ddd', borderRadius: '6px', padding: '1rem', display: 'grid', gap: '0.8rem' }}>
-                  <h3 style={{ margin: 0 }}>{editingAddressId ? tr('Edit address') : tr('Add a delivery address')}</h3>
-                  <DeliveryAddressFields address={address} setAddress={setAddress} isCheckingPincode={isCheckingPincode} onCheckPincode={() => void handleCheckPincode()} />
-                  <button type="submit" style={{ justifySelf: 'start', backgroundColor: 'var(--mr-primary)', color: '#fff', border: 0, borderRadius: '4px', padding: '0.6rem 0.9rem', cursor: 'pointer' }}>
-                    {editingAddressId ? tr('Save address changes') : tr('Save address')}
-                  </button>
-                  {editingAddressId && <button type="button" onClick={() => { setEditingAddressId(null); setAddress({ fullName: '', phone: '', houseNameOrNumber: '', street1: '', street2: '', street: '', landmark1: '', landmark2: '', taluk: '', district: '', state: '', country: 'India', pincode: '', consentTimestamp: '' }); }} style={{ justifySelf: 'start' }}>{tr('Cancel editing')}</button>}
-                </form>
-              </section>
-            )}
 
             {customerTab === 'SHOP' && (
               <>
@@ -2939,14 +2998,15 @@ export default function App() {
                           <label style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                             <input type="checkbox" checked={useSavedAddress} onChange={event => {
                               setUseSavedAddress(event.target.checked);
-                              if (event.target.checked && !selectedAddressId) selectDeliveryAddress(savedAddresses[0].id);
+                              setAddressConfirmed(false);
+                              if (event.target.checked && !selectedAddressId) selectDeliveryAddress((defaultAddress(savedAddresses) || savedAddresses[0]).id);
                             }} />
                             {tr('Use a saved address')}
                           </label>
                           {useSavedAddress && (
                             <>
                               <select aria-label={tr('Select saved delivery address')} value={selectedAddressId} onChange={event => selectDeliveryAddress(event.target.value)}>
-                                {savedAddresses.map(saved => <option key={saved.id} value={saved.id}>{saved.fullName} · {saved.street1} · {saved.pincode}</option>)}
+                                {sortAddresses(savedAddresses).map(saved => <option key={saved.id} value={saved.id}>{saved.label ? `${saved.label}${saved.isPrimary ? ` (${tr('Primary')})` : ''} · ` : (saved.isPrimary ? `(${tr('Primary')}) · ` : '')}{saved.fullName} · {saved.street1} · {saved.pincode}</option>)}
                               </select>
                               <p style={{ margin: 0, color: '#555', fontSize: '0.85rem' }}>
                                 {[address.houseNameOrNumber, address.street1, address.street2, address.landmark1, address.landmark2, address.city, address.taluk, address.district, address.state, address.pincode, address.country].filter(Boolean).join(', ')}
@@ -2955,6 +3015,11 @@ export default function App() {
                                 {isCheckingPincode ? tr('Checking pincode...') : tr('Check selected pincode online')}
                               </button>
                               {address.pincodeCheck && <span role="status">{address.pincodeCheck.provider}: {address.pincodeCheck.message}</span>}
+                              <label style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', fontWeight: 700, cursor: 'pointer', padding: '0.5rem', background: addressConfirmed ? '#e8f5e9' : 'var(--mr-tint)', borderRadius: '8px' }}>
+                                <input type="checkbox" checked={addressConfirmed} onChange={event => setAddressConfirmed(event.target.checked)} />
+                                {tr('Yes, deliver my order to this address')}
+                              </label>
+                              <button type="button" className="mr-chip" style={{ justifySelf: 'start' }} onClick={() => setProfileOpen(true)}>{tr('Manage my saved addresses')}</button>
                             </>
                           )}
                         </div>
@@ -2969,9 +3034,10 @@ export default function App() {
                       <p style={{ color: '#666', fontSize: '0.8rem' }}>{tr('Delivery address only. The host will confirm courier serviceability before accepting payment.')}</p>
                       <button
                         onClick={() => { if (!courierPolicyAccepted) { alert(tr('Please tick "I understand and accept the courier policy" to continue.')); return; } setCheckoutStep(2); }}
-                        disabled={!courierPolicyAccepted || !address.pincodeCheck || ['NOT_FOUND', 'NOT_SERVICEABLE'].includes(address.pincodeCheck.status) || (useSavedAddress ? !selectedAddressId : !isAddressComplete(address))}
+                        disabled={!courierPolicyAccepted || (useSavedAddress && !addressConfirmed) || !address.pincodeCheck || ['NOT_FOUND', 'NOT_SERVICEABLE'].includes(address.pincodeCheck.status) || (useSavedAddress ? !selectedAddressId : !isAddressComplete(address))}
                         style={{ marginTop: '1.2rem', backgroundColor: 'var(--mr-primary)', color: '#fff', border: 'none', padding: '0.7rem', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', width: '100%' }}
                       >{tr('Next: Item Payment')}</button>
+                  {useSavedAddress && !addressConfirmed && <p role="status" style={{ margin: '0.4rem 0 0', fontSize: '0.82rem', color: '#8a4b08' }}>{tr('Please confirm your delivery address above to continue.')}</p>}
                   {!courierPolicyAccepted && <p role="status" style={{ margin: '0.4rem 0 0', fontSize: '0.82rem', color: '#8a4b08' }}>{tr('Please tick "I understand and accept the courier policy" above to continue.')}</p>}
                     </div>
                   )}
@@ -3104,12 +3170,6 @@ export default function App() {
               </section>
             )}
 
-            {customerTab === 'ABOUT' && (
-              <AboutSection
-                onSubmitFeedback={handleSubmitFeedback}
-                signInButton={<GoogleSignInButton onClick={() => void handleGoogleSignIn()} disabled={firebaseLoading} label={tr('Sign in with Google')} />}
-              />
-            )}
             </div>
 
             {placedOrder && (
@@ -3158,7 +3218,29 @@ export default function App() {
         />
       )}
       {!isStaff && (
-        <SiteFooter statsOn={statsOn} onStats={on => { setStatsOn(on); setStatsEnabled(on); }} pages={sitePages} whatsapp={hostWhatsApp} whatsappUrl={hostWhatsApp ? whatsAppLink(hostWhatsApp, 'Hello Mala Royale, I have a question.') : undefined} onOpen={setPageView} tr={tr} />
+        <SiteFooter onReport={() => setReportOpen(true)} statsOn={statsOn} onStats={on => { setStatsOn(on); setStatsEnabled(on); }} pages={sitePages} whatsapp={hostWhatsApp} whatsappUrl={hostWhatsApp ? whatsAppLink(hostWhatsApp, 'Hello Mala Royale, I have a question.') : undefined} onOpen={setPageView} tr={tr} />
+      )}
+      {profileOpen && googleUser && (
+        <CustomerProfileModal
+          profile={customerProfile}
+          gmail={googleUser.email || ''}
+          addresses={savedAddresses}
+          onSaveProfile={handleSaveProfile}
+          onSaveAddress={handleSaveProfileAddress}
+          onDeleteAddress={handleDeleteProfileAddress}
+          onSetPrimary={handleSetPrimaryAddress}
+          checkPincode={checkDeliveryPincode}
+          onClose={() => setProfileOpen(false)}
+          tr={tr}
+        />
+      )}
+      {reportOpen && (
+        <ReportProblemModal
+          onSubmit={input => handleSubmitFeedback(input)}
+          onSignIn={() => { setReportOpen(false); void handleGoogleSignIn(); }}
+          onClose={() => setReportOpen(false)}
+          tr={tr}
+        />
       )}
       {pageView && (
         <SitePageView
@@ -3256,6 +3338,24 @@ export default function App() {
           <button type="button" aria-label={tr('Chat with us')} onClick={() => (isEnquiryOpen ? setIsEnquiryOpen(false) : openEnquiry())} style={{ width: '58px', height: '58px', borderRadius: '50%', backgroundColor: '#25d366', border: 'none', boxShadow: '0 4px 14px rgba(0,0,0,0.3)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <WhatsAppIcon />
           </button>
+        </div>
+      )}
+      {isStaff && newOrderAlerts.length > 0 && (
+        <div style={{ position: 'fixed', top: '0.8rem', right: '0.8rem', zIndex: 1300, display: 'grid', gap: '0.6rem', width: 'min(360px, calc(100vw - 1.6rem))' }}>
+          {newOrderAlerts.map(order => {
+            const text = composeHostAlert(order);
+            const group = parseGroupTarget(hostAlertSettings.groupLink);
+            return (
+              <div key={order.orderId} role="alert" style={{ background: 'var(--mr-navy)', color: 'var(--mr-ivory)', border: '2px solid var(--mr-gold)', borderRadius: '14px', padding: '0.8rem', boxShadow: 'var(--mr-shadow-lg)' }}>
+                <div style={{ whiteSpace: 'pre-line', fontSize: '0.85rem', lineHeight: 1.45 }}>{text}</div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.6rem' }}>
+                  <a className="mr-btn mr-btn-gold" style={{ padding: '0.4rem 0.9rem', fontSize: '0.8rem' }} href={shareLink(text)} target="_blank" rel="noreferrer">Share to WhatsApp group</a>
+                  {group.kind === 'link' && <a className="mr-btn mr-btn-ghost" style={{ padding: '0.4rem 0.9rem', fontSize: '0.8rem', color: 'var(--mr-gold)', borderColor: 'var(--mr-gold)' }} href={group.value} target="_blank" rel="noreferrer">Open group</a>}
+                  <button type="button" className="mr-btn mr-btn-ghost" style={{ padding: '0.4rem 0.9rem', fontSize: '0.8rem', color: 'var(--mr-ivory)', borderColor: 'var(--mr-ivory)' }} onClick={() => setNewOrderAlerts(current => current.filter(item => item.orderId !== order.orderId))}>Dismiss</button>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
       {bagToast && <div key={bagToast.id} role="status" className="mr-toast"><span>{bagToast.text}</span><button type="button" onClick={() => { setBagToast(null); setIsCartOpen(true); }}>{tr('View bag')}</button></div>}
