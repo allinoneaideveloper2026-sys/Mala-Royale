@@ -18,7 +18,7 @@ service cloud.firestore {
     }
 
     function ownerEmails() {
-      return ['allinoneaideveloper2026@gmail.com'];
+      return ['owner@malaroyale.com'];
     }
 
     function isDeveloper() {
@@ -39,6 +39,31 @@ service cloud.firestore {
 
     function isStaff() {
       return isDeveloper() || isOwner();
+    }
+
+    // The customer's profile: Customer ID (never changes), Gmail, name and WhatsApp number.
+    match /customers/{userId} {
+      allow read: if (signedIn() && request.auth.uid == userId) || isStaff();
+      allow create: if signedIn() && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['customerId', 'gmail', 'name', 'whatsappNumber', 'createdAt', 'updatedAt'])
+        && request.resource.data.customerId.matches('^CUST-[A-Z0-9]{8}$')
+        && request.resource.data.gmail == request.auth.token.email;
+      allow update: if signedIn() && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['customerId', 'gmail', 'name', 'whatsappNumber', 'createdAt', 'updatedAt'])
+        && request.resource.data.customerId == resource.data.customerId
+        && request.resource.data.gmail == resource.data.gmail
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.whatsappNumber is string && request.resource.data.whatsappNumber.size() <= 15;
+      allow delete: if false;
+    }
+
+    // Reserves each Customer ID so it can only belong to one person.
+    match /customerIds/{customerId} {
+      allow get: if signedIn();
+      allow create: if signedIn() && customerId.matches('^CUST-[A-Z0-9]{8}$')
+        && request.resource.data.keys().hasOnly(['uid', 'at'])
+        && request.resource.data.uid == request.auth.uid;
+      allow list, update, delete: if false;
     }
 
     // Kuchu designs that sarees can be tagged with. Everyone can read; only staff can change.

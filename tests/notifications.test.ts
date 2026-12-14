@@ -117,3 +117,49 @@ describe('reading Firestore documents', () => {
     expect(data.items[0].price).toBe(2500.5);
   });
 });
+
+import { sendHostAlert, validateWebhookUrl } from '../worker/hostAlertService';
+
+describe('new order alert for the shop team', () => {
+  const placed = order({ createdAt: '2026-11-23T05:12:00.000Z', customerId: 'CUST-AB12CD34' });
+  const calls = () => {
+    const seen: Array<{ url: string; headers: any; body: any }> = [];
+    const fetchFn = async (url: string, init?: any) => { seen.push({ url, headers: init?.headers, body: init?.body ? JSON.parse(init.body) : null }); return { ok: true, status: 200, text: async () => '' }; };
+    return { seen, fetchFn };
+  };
+
+  it('does nothing while switched off', async () => {
+    const { seen, fetchFn } = calls();
+    expect(await sendHostAlert({ env: {}, order: placed, fetchFn })).toBe('skipped: host alerts are switched off');
+    expect(seen.length).toBe(0);
+  });
+  it('only allows safe https webhook addresses', () => {
+    expect(validateWebhookUrl('https://hooks.example.com/abc')).toBe('https://hooks.example.com/abc');
+    expect(validateWebhookUrl('http://hooks.example.com/abc')).toBe(null);
+    expect(validateWebhookUrl('https://localhost/abc')).toBe(null);
+    expect(validateWebhookUrl('https://10.0.0.5/abc')).toBe(null);
+    expect(validateWebhookUrl('https://user:pass@hooks.example.com/abc')).toBe(null);
+    expect(validateWebhookUrl(undefined)).toBe(null);
+  });
+  it('posts a signed JSON payload to the webhook', async () => {
+    const { seen, fetchFn } = calls();
+    const result = await sendHostAlert({ env: { HOST_ALERT_PROVIDER: 'webhook', HOST_ALERT_WEBHOOK_URL: 'https://hooks.example.com/abc', HOST_ALERT_WEBHOOK_SECRET: 's3cret' }, order: placed, fetchFn });
+    expect(result).toBe('sent');
+    expect(seen[0].body.orderId).toBe('MR-ABC123');
+    expect(seen[0].body.placedAtIst).toBe('23 Nov 2026, 10:42 am IST');
+    expect(seen[0].headers['X-Mala-Signature'].startsWith('sha256=')).toBe(true);
+  });
+  it('sends to a WhatsApp group id and refuses an invite link as a target', async () => {
+    const { seen, fetchFn } = calls();
+    const env = { HOST_ALERT_PROVIDER: 'whatsapp-group', WHATSAPP_ACCESS_TOKEN: 't', WHATSAPP_PHONE_NUMBER_ID: '123' };
+    expect(await sendHostAlert({ env: { ...env, WHATSAPP_GROUP_ID: 'https://chat.whatsapp.com/ABCdef1234567' }, order: placed, fetchFn })).toBe('skipped: WHATSAPP_GROUP_ID is missing or not a group id');
+    expect(await sendHostAlert({ env: { ...env, WHATSAPP_GROUP_ID: '120363025246125000@g.us' }, order: placed, fetchFn })).toBe('sent');
+    expect(seen[0].body.recipient_type).toBe('group');
+    expect(seen[0].body.to).toBe('120363025246125000');
+    expect(seen[0].body.text.body.includes('New order MR-ABC123')).toBe(true);
+  });
+  it('reports a failure without throwing', async () => {
+    const failing = async () => ({ ok: false, status: 500, text: async () => '' });
+    expect(await sendHostAlert({ env: { HOST_ALERT_PROVIDER: 'webhook', HOST_ALERT_WEBHOOK_URL: 'https://hooks.example.com/abc' }, order: placed, fetchFn: failing })).toBe('failed: webhook answered 500');
+  });
+});

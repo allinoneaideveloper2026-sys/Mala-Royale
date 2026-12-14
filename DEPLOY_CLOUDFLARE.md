@@ -86,3 +86,15 @@ Both run in the Worker on Cloudflare's free Workers AI allowance (shared with th
 - **Host panel.** Host -> Insights now has "Shopper signals": top searches, searches with no results, questions the assistant could not answer, items viewed a lot but rarely added, and a "Publish this list" button for "Popular right now".
 - **Host assistant (drafts only).** In Upload item, "Suggest description from the photo" drafts a description and suggests colours (needs the AI licence step from earlier). In Enquiries, "Draft reply" writes a WhatsApp reply you edit and send yourself. Staff only; nothing is sent automatically.
 - **Cleaning up.** Signals are one small document per batch. The developer can delete old ones in the Firebase console (collection `signals`). Publish the new `firestore.rules`.
+
+## Customer profile, saved addresses and Report a problem
+- **Customer ID.** The first time a shopper signs in with Gmail, the app makes a unique ID like `CUST-7K3Q9MXA` and keeps it. It is stored in the Firestore collection `customers` (and reserved in `customerIds` so no two people can share one). The ID is shown in the shopper's **Profile** (header button) and saved on every order they place while signed in. Publish the latest `firestore.rules` for this to work.
+- **Saved addresses.** In the Profile, shoppers add, edit and delete addresses and tick one as **Primary**. At checkout the primary address is pre-selected and the shopper must tick "Yes, deliver my order to this address" (or switch address) before continuing.
+- **Report a problem** is in the footer Quick links. Reports go to the same place as the old feedback form (Host -> Feedback).
+
+## New-order alerts for the shop's WhatsApp group
+WhatsApp does **not** let a website post into a group from an invite link (the link only lets people join). So there are three layers:
+1. **In the dashboard (works now, free).** Host -> Settings -> "New-order alerts": paste your group invite link (or group id), switch alerts ON, save. Each new order shows a card with the short alert and a **Share to WhatsApp group** button that opens WhatsApp so you send it to the group in one tap. The link is stored in a staff-only document, never publicly.
+2. **Automatic, through a webhook (optional).** In `wrangler.jsonc` set `"HOST_ALERT_PROVIDER": "webhook"` and add Cloudflare secrets `HOST_ALERT_WEBHOOK_URL` (an https address from a chat or automation service) and, optionally, `HOST_ALERT_WEBHOOK_SECRET`. The Worker posts a JSON payload (`event: order.placed`, order id, customer name, items with colour and Kuchu, total, time in IST, and ready-made text) with an `X-Mala-Signature: sha256=...` header (HMAC of the body with your secret).
+3. **Automatic, WhatsApp Groups API (optional, limited).** Set `"HOST_ALERT_PROVIDER": "whatsapp-group"` and add secrets `WHATSAPP_GROUP_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`. This needs Meta's Groups API for your business number and a group created through that API, so it is not available to most small shops yet.
+The server alert is sent once per order, when the customer places it.

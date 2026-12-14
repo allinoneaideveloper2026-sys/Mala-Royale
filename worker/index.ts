@@ -5,12 +5,13 @@ import { isNotifyEvent } from '../src/domain/notifications';
 import type { Order } from '../src/domain/types';
 import { createDocument, getDocument } from './firestoreRest';
 import { sendNotifications, type NotifyEnv } from './notificationService';
+import { sendHostAlert, type HostAlertEnv } from './hostAlertService';
 import { handleAssistant, handleSearch, handleSimilar } from './assistant';
 import { handleSignals } from './signals';
 import { handleHostAssist } from './hostAssist';
 import { VISION_MODEL } from './models';
 
-interface Env extends NotifyEnv {
+interface Env extends NotifyEnv, HostAlertEnv {
   AI: { run: (model: string, input: unknown) => Promise<{ response?: unknown; data?: number[][] }> };
   AI_CHAT_MODEL?: string;
   AI_EMBED_MODEL?: string;
@@ -177,8 +178,11 @@ async function notify(request: Request, env: Env, claims: TokenClaims): Promise<
   const reserved = await createDocument(env.FIREBASE_PROJECT_ID, 'notificationLog', documentId, { orderId, event, by: claims.email || claims.sub, at: new Date().toISOString() }, claims.token);
   if (!reserved) return json({ ok: true, duplicate: true, results: null });
 
-  const results = await sendNotifications({ env, event, order, fetchFn: (input, init) => fetch(input, init) });
-  return json({ ok: true, results });
+  const fetchFn = (input: string, init?: { method?: string; headers?: Record<string, string>; body?: string }) => fetch(input, init);
+  const results = await sendNotifications({ env, event, order, fetchFn });
+  // The first time an order is placed, the shop's team is alerted too (switched off until configured).
+  const hostAlert = event === 'ORDER_PLACED' ? await sendHostAlert({ env, order, fetchFn }) : undefined;
+  return json({ ok: true, results, hostAlert });
 }
 
 export default {

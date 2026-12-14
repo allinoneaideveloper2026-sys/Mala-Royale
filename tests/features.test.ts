@@ -590,3 +590,88 @@ describe('host offers (discount rules)', () => {
     expect(acceptedAfterOffer({ itemTotal: 6000, items: [{ productId: 'p', name: 'x', price: 3000, quantity: 1, status: 'REJECTED' }] } as any)).toBe(3000);
   });
 });
+
+import { CUSTOMER_ID_PATTERN, cleanWhatsApp, defaultAddress, ensurePrimary, generateCustomerId, nextAddressLabel, showWhatsApp, sortAddresses, validateProfileFields, withPrimary } from '../src/domain/profile';
+
+describe('customer profile', () => {
+  const address = (id: string, label: string, isPrimary = false) => ({ id, label, isPrimary }) as any;
+
+  it('makes IDs that look like CUST-XXXXXXXX without confusing characters', () => {
+    for (let index = 0; index < 50; index += 1) {
+      const id = generateCustomerId(length => Uint8Array.from({ length }, () => Math.floor(Math.random() * 256)));
+      expect(CUSTOMER_ID_PATTERN.test(id)).toBe(true);
+      expect(/[01OI]/.test(id.slice(5))).toBe(false);
+    }
+    expect(generateCustomerId(() => new Uint8Array(8))).toBe('CUST-AAAAAAAA');
+  });
+  it('checks the name and the WhatsApp number', () => {
+    expect(validateProfileFields({ name: 'Asha', whatsappNumber: '98765 43210' })).toBe('');
+    expect(validateProfileFields({ name: '', whatsappNumber: '' })).toBe('');
+    expect(validateProfileFields({ name: 'A', whatsappNumber: '' })).not.toBe('');
+    expect(validateProfileFields({ name: 'Asha', whatsappNumber: '123' })).not.toBe('');
+    expect(cleanWhatsApp('98765 43210')).toBe('919876543210');
+    expect(showWhatsApp('919876543210')).toBe('+91 98765 43210');
+  });
+  it('puts the primary address first and pre-selects it', () => {
+    const list = [address('a', 'Work'), address('b', 'Home', true), address('c', 'Mom')];
+    expect(sortAddresses(list).map((item: any) => item.id)).toEqual(['b', 'c', 'a']);
+    expect(defaultAddress(list)?.id).toBe('b');
+    expect(defaultAddress([address('x', 'Work'), address('y', 'Home')])?.id).toBe('y');
+    expect(defaultAddress([])).toBe(null);
+  });
+  it('keeps exactly one primary address', () => {
+    const list = [address('a', 'Work', true), address('b', 'Home')];
+    expect(withPrimary(list, 'b').map((item: any) => item.isPrimary)).toEqual([false, true]);
+    expect(ensurePrimary([address('a', 'Work'), address('b', 'Home')]).filter((item: any) => item.isPrimary).length).toBe(1);
+    expect(ensurePrimary(list)).toEqual(list);
+  });
+  it('suggests the next label', () => {
+    expect(nextAddressLabel([])).toBe('Home');
+    expect(nextAddressLabel([address('a', 'Home')])).toBe('Work');
+    expect(nextAddressLabel([address('a', 'Home'), address('b', 'Work')])).toBe('Address 3');
+  });
+});
+
+import { composeHostAlert, formatIst, hostAlertPayload, parseGroupTarget, shareLink, validateGroupTarget } from '../src/domain/hostAlerts';
+
+describe('host group order alerts', () => {
+  const order = {
+    orderId: 'MR-9K2', createdAt: '2026-11-23T05:12:00.000Z', itemTotal: 5463, subtotal: 5750, customerId: 'CUST-AB12CD34',
+    discount: { ruleId: 'a', name: 'Festive 5%', type: 'PERCENT', value: 5, amount: 287 },
+    address: { fullName: 'Asha Rao' },
+    items: [
+      { productId: 'p1', name: 'Paithani Silk', price: 4000, quantity: 1, color: 'Maroon', kuchuName: 'Baby' },
+      { productId: 'p2', name: 'Cotton Silk', price: 1750, quantity: 1 },
+    ],
+  } as any;
+
+  it('accepts a group invite link or a group id and rejects anything else', () => {
+    expect(parseGroupTarget('https://chat.whatsapp.com/ABCdef1234567').kind).toBe('link');
+    expect(parseGroupTarget('120363025246125000@g.us').kind).toBe('id');
+    expect(parseGroupTarget('').kind).toBe('none');
+    expect(parseGroupTarget('http://chat.whatsapp.com/ABCdef1234567').kind).toBe('invalid');
+    expect(parseGroupTarget('https://evil.example.com/ABCdef1234567').kind).toBe('invalid');
+    expect(validateGroupTarget('nope')).not.toBe('');
+    expect(validateGroupTarget('')).toBe('');
+  });
+  it('shows the time in India time whatever the server clock is', () => {
+    expect(formatIst('2026-11-23T05:12:00.000Z')).toBe('23 Nov 2026, 10:42 am IST');
+    expect(formatIst('2026-11-23T19:30:00.000Z')).toBe('24 Nov 2026, 1:00 am IST');
+    expect(formatIst('junk')).toBe('');
+  });
+  it('writes a short alert with order, customer, items, colour, Kuchu, total and time', () => {
+    const text = composeHostAlert(order);
+    expect(text.includes('New order MR-9K2')).toBe(true);
+    expect(text.includes('Asha Rao (CUST-AB12CD34)')).toBe(true);
+    expect(text.includes('Paithani Silk (Maroon) + Kuchu Baby x1 - ₹4000')).toBe(true);
+    expect(text.includes('Total: ₹5463')).toBe(true);
+    expect(text.includes('23 Nov 2026, 10:42 am IST')).toBe(true);
+  });
+  it('builds a clean webhook payload and a share link', () => {
+    const payload = hostAlertPayload(order);
+    expect(payload.event).toBe('order.placed');
+    expect(payload.items[0].kuchu).toBe('Baby');
+    expect(payload.total).toBe(5463);
+    expect(shareLink('a b\nc').startsWith('https://wa.me/?text=a%20b%0Ac')).toBe(true);
+  });
+});

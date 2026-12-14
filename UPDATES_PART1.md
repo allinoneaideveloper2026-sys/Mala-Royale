@@ -86,3 +86,10 @@ Still to come: item IDs and colour variants, partial item rejection, Kuchu catal
 - Customers see the offer in the bag ("Add ₹X more to get 5% off"), the discount line, and the total to pay (UPI QR and screenshot check use the discounted total). The order keeps the offer. If an item is rejected later, the refund is the customer's share of what they actually paid.
 - Full view zoom is dynamic: mouse wheel, pinch, look around by moving the mouse, drag, double-tap, and +/- buttons.
 - Checkout cannot move on until the courier policy box is ticked, and the Place Order button is disabled while the screenshot check shows a problem. A picture that is not a payment confirmation (for example a shop QR poster) is now called out clearly.
+
+## Profile, saved addresses, nav cleanup, compact home, Report a problem, host group alerts
+- Customer profile with an automatic Customer ID (CUST-XXXXXXXX), Gmail, name, WhatsApp number and saved addresses with a Primary choice. Checkout pre-selects the primary address and asks the shopper to confirm it.
+- Removed the Addresses and About tabs from the customer home. About Us is now one page, reached from the footer. About and Contact links in the top bar are only for developer and host views.
+- Report a problem is back (footer Quick links).
+- Offer banner no longer runs into the hero banner; Shop by category, Shop by colour, Recently viewed and Featured are more compact.
+- New-order alerts for the host WhatsApp group (dashboard card with one-tap share; optional webhook / Groups API on the server).
