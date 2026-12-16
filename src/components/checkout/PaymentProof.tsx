@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { classifyUtrSource, isProofUrl, type TimeStatus, type UtrSource } from '../../domain/paymentProof';
+import { classifyUtrSource, isProofUrl, PAID_HELP, type Shop, type TimeStatus, type UtrSource } from '../../domain/paymentProof';
 import { readPaymentProof } from '../../app/readProof';
 
 export interface ProofCheck {
   utrSource: UtrSource;
   amountFound: boolean | null;
+  payeeFound?: boolean;
+  reader?: 'ai' | 'backup';
   paidAt?: string;
   timeStatus?: TimeStatus;
   /** When set, the order must not be placed: the screenshot does not match this payment. */
@@ -24,7 +26,9 @@ export function PaymentProofCapture({
   expectedAmount,
   onCheck,
   label,
+  shop,
 }: {
+  shop: Shop;
   file: File | null;
   onFile: (file: File | null) => void;
   utr: string;
@@ -37,6 +41,7 @@ export function PaymentProofCapture({
   const [reading, setReading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [readUtr, setReadUtr] = useState('');
+  const [seenBy, setSeenBy] = useState<{ payeeFound?: boolean; reader?: 'ai' | 'backup' }>({});
   const [amountFound, setAmountFound] = useState<boolean | null>(null);
   const [paidAt, setPaidAt] = useState('');
   const [timeStatus, setTimeStatus] = useState<TimeStatus>('unknown');
@@ -65,10 +70,11 @@ export function PaymentProofCapture({
     if (!file) return undefined;
     setReading(true);
     setProgress(0);
-    readPaymentProof(file, expectedAmount, fraction => { if (!cancelled) setProgress(fraction); })
+    readPaymentProof(file, expectedAmount, shop, fraction => { if (!cancelled) setProgress(fraction); })
       .then(result => {
         if (cancelled) return;
         setReadUtr(result.utr);
+        setSeenBy({ payeeFound: result.payeeFound, reader: result.reader });
         setAmountFound(result.amountStatus === 'match');
         setTimeStatus(result.timeStatus);
         setPaidAt(result.paidAtIso);
@@ -78,11 +84,17 @@ export function PaymentProofCapture({
         } else if (result.paymentStatus === 'failed' || result.paymentStatus === 'pending') {
           setBlocking(`This screenshot shows a payment that is ${result.paymentStatus === 'failed' ? 'not successful' : 'still pending'}. Please wait until the payment succeeds, then attach the final screenshot.`);
         } else if (result.amountStatus === 'mismatch') {
-          setBlocking(`This screenshot shows ₹${result.seen.join(', ₹')}, but your order total (after offers) is ₹${expectedAmount}. Please pay exactly ₹${expectedAmount} and attach that screenshot. If you believe this is a mistake, use "Report a problem" on your order or message us.`);
+          setBlocking(`This screenshot shows ₹${result.seen.join(', ₹')}, but your order total (after offers) is ₹${expectedAmount}. Please pay exactly ₹${expectedAmount} and attach that screenshot. ${PAID_HELP}`);
         } else if (result.amountStatus === 'notfound') {
           setBlocking(`We could not find ₹${expectedAmount} in this screenshot. Please attach a clear screenshot of your payment of exactly ₹${expectedAmount}.`);
+        } else if (!result.utr) {
+          setBlocking(`We could not read the 12-digit UTR. Open the full payment details in your app and attach that screen. ${PAID_HELP}`);
+        } else if ((shop.upiId || shop.payeeName) && !result.payeeFound) {
+          setBlocking(`This screenshot does not show a payment to ${shop.payeeName || shop.upiId}. ${PAID_HELP}`);
+        } else if (result.timeStatus === 'unknown') {
+          setBlocking(`We could not read the payment date and time. Attach the full, uncropped success screen showing both. ${PAID_HELP}`);
         } else if (result.timeStatus === 'stale') {
-          setBlocking(`This screenshot shows a payment made on ${paidText}, which is not recent. Please attach the screenshot of the payment you just made.`);
+          setBlocking(`This screenshot shows a payment made on ${paidText}, which is more than 15 minutes old. ${PAID_HELP}`);
         } else if (result.timeStatus === 'future') {
           setBlocking(`This screenshot shows a payment time (${paidText}) that is in the future. Please attach the screenshot of the payment you just made.`);
         }
@@ -90,7 +102,8 @@ export function PaymentProofCapture({
         else setNote('We could not read the UTR from this screenshot. Please type the 12-digit UTR shown in your payment app.');
       })
       .catch(() => {
-        if (!cancelled) setNote('Automatic reading is not available right now. Please type the 12-digit UTR shown in your payment app.');
+        // No reading means no verification, so the order is not placed.
+        if (!cancelled) setBlocking(`We could not check this screenshot just now. Check your internet connection and attach it again. ${PAID_HELP}`);
       })
       .finally(() => { if (!cancelled) setReading(false); });
     return () => { cancelled = true; };
@@ -99,14 +112,15 @@ export function PaymentProofCapture({
   }, [file]);
 
   useEffect(() => {
-    onCheck(file ? { utrSource: classifyUtrSource(readUtr, utr), amountFound, ...(paidAt ? { paidAt } : {}), timeStatus, ...(blocking ? { blocking } : {}) } : null);
+    onCheck(file ? { utrSource: classifyUtrSource(readUtr, utr), amountFound, ...seenBy, ...(paidAt ? { paidAt } : {}), timeStatus, ...(blocking || amountFound === null ? { blocking: blocking || 'Please wait until your screenshot has been checked.' } : {}) } : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [file, readUtr, utr, amountFound, paidAt, timeStatus, blocking]);
+  }, [file, readUtr, utr, amountFound, paidAt, timeStatus, blocking, seenBy]);
 
   return (
     <div style={{ display: 'grid', gap: '0.5rem', margin: '0.6rem 0', fontSize: '0.9rem' }}>
       <label style={{ display: 'block' }}>
         <span style={{ display: 'block', marginBottom: '0.3rem', fontWeight: 'bold' }}>{label}</span>
+        <span style={{ display: 'block', marginBottom: '0.3rem' }}>Attach it and place your order within 15 minutes of paying.</span>
         <input
           type="file"
           accept="image/*"
@@ -149,6 +163,10 @@ export function ProofCheckBadges({ check, expectedAmount }: { check?: ProofCheck
   );
   return (
     <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: '0.3rem', marginLeft: '0.4rem' }}>
+      {check.utrSource === 'auto' && check.reader === 'ai' && check.payeeFound && check.amountFound && check.timeStatus === 'fresh'
+        ? chip('Matched: check bank, then confirm', true) : chip('Needs review', false)}
+      {check.payeeFound ? chip('Paid to the shop', true) : chip('Receiver not verified', false)}
+      {check.reader === 'backup' && chip('Read by backup reader', false)}
       {check.utrSource === 'auto' && chip('UTR read from screenshot', true)}
       {check.utrSource === 'edited' && chip('UTR changed by customer after reading', false)}
       {check.utrSource === 'manual' && chip('UTR typed by customer', false)}

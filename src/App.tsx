@@ -63,7 +63,7 @@ import ReportPaymentIssue from './components/checkout/ReportPaymentIssue';
 import { isValidUpiId } from './domain/upi';
 import { DEFAULT_SHIPPING, evaluateCourierRules, normalizePincode, parsePrefixes, type ShippingConfig } from './domain/shipping';
 import { PaymentProofCapture, PaymentProofView, ProofCheckBadges, type ProofCheck } from './components/checkout/PaymentProof';
-import { fingerprintFile, isValidUtr, validateProofFile } from './domain/paymentProof';
+import { EXPIRED_MESSAGE, fingerprintFile, isPaymentExpired, isValidUtr, validateProofFile } from './domain/paymentProof';
 import RefundPrompt, { describeRefund } from './components/checkout/RefundPrompt';
 import { CourierBillForm, CourierPaymentForm } from './components/checkout/CourierForms';
 import DeliveryAddressFields from './components/checkout/DeliveryAddressFields';
@@ -1663,6 +1663,14 @@ export default function App() {
         alert(tr('Enter a valid email address to get updates by email, or untick the email box.'));
         return;
       }
+      if (proofCheck && !proofCheck.blocking && isPaymentExpired(proofCheck.paidAt)) {
+        alert(EXPIRED_MESSAGE);
+        return;
+      }
+      if (!proofCheck) {
+        alert('Please wait until your screenshot has been checked.');
+        return;
+      }
       if (proofCheck?.blocking) {
         alert(proofCheck.blocking);
         return;
@@ -3075,7 +3083,7 @@ export default function App() {
                         </label>
                         <small style={{ color: '#666' }}>{tr('We use these only for your order and, if you ticked it, offers. You can ask us to stop at any time.')}</small>
                       </fieldset>
-                      <PaymentProofCapture file={paymentProof} onFile={setPaymentProof} utr={utr} onUtr={setUtr} expectedAmount={payableTotal} onCheck={setProofCheck} label={tr('Payment screenshot (PhonePe, GPay, Paytm or bank app)')} />
+                      <PaymentProofCapture file={paymentProof} onFile={setPaymentProof} utr={utr} onUtr={setUtr} expectedAmount={payableTotal} shop={{ upiId, payeeName }} onCheck={setProofCheck} label={tr('Payment screenshot (PhonePe, GPay, Paytm or bank app)')} />
                       <button type="submit" disabled={firebaseLoading || uploadingProof || !courierPolicyAccepted || Boolean(proofCheck?.blocking)} style={{ backgroundColor: 'var(--mr-primary)', color: '#fff', border: 'none', padding: '0.7rem', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', width: '100%' }}>{uploadingProof ? tr('Uploading screenshot...') : t.placeOrder}</button>
                       {cartHasKuchu && <p style={{ margin: '0.5rem 0 0', fontSize: '0.72rem', color: '#6b7280', textAlign: 'center' }}>{tr(FINAL_SALE_HEADLINE)}</p>}
                     </form>

@@ -48,6 +48,8 @@ export interface AuditEntry {
 export interface ProofCheckResult {
   utrSource: 'auto' | 'edited' | 'manual';
   amountFound: boolean | null;
+  payeeFound?: boolean;
+  reader?: 'ai' | 'backup';
   /** Payment time read from the screenshot (ISO), when it could be read. */
   paidAt?: string;
   timeStatus?: 'fresh' | 'stale' | 'future' | 'unknown';

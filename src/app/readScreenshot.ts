@@ -13,14 +13,36 @@ interface TesseractModule {
   createWorker: (lang: string, oem?: number, options?: { logger?: (message: { status: string; progress: number }) => void }) => Promise<TesseractWorker>;
 }
 
+// Turns light text (white on dark or coloured backgrounds) into black on white, at nearly full size.
+async function highContrast(file: File): Promise<Blob> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const context = canvas.getContext('2d');
+  if (!context) return file;
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close?.();
+  const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+  const data = pixels.data;
+  for (let i = 0; i < data.length; i += 4) {
+    const value = Math.min(data[i], data[i + 1], data[i + 2]) > 140 ? 0 : 255;
+    data[i] = data[i + 1] = data[i + 2] = value;
+  }
+  context.putImageData(pixels, 0, 0);
+  return new Promise(resolve => canvas.toBlob(blob => resolve(blob || file), 'image/png'));
+}
+
 export async function readScreenshotText(
   file: File,
   onProgress?: (fraction: number) => void,
   timeoutMs = 40000,
+  enhance = false,
 ): Promise<string> {
   let worker: TesseractWorker | null = null;
   const work = (async () => {
-    const small = await compressImage(file, 1400, 0.85);
+    const small = enhance ? await highContrast(file) : await compressImage(file, 1400, 0.85);
     const mod = await import(/* @vite-ignore */ TESSERACT_URL) as unknown as TesseractModule;
     worker = await mod.createWorker('eng', 1, {
       logger: message => {

@@ -10,6 +10,8 @@ export interface ProofReading {
   date: string | null; // YYYY-MM-DD as printed in the screenshot (India time)
   time: string | null; // HH:MM, 24 hour
   paymentStatus: PaymentStatus;
+  /** Receiver name and UPI ID as printed. */
+  payee?: string;
 }
 
 /** Takes the first JSON object found in the model's answer. */
@@ -28,23 +30,36 @@ export function parseModelJson(text: string): Record<string, unknown> | null {
 const toAmount = (value: unknown): number | null => {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
   if (typeof value === 'string') {
-    const cleaned = value.replace(/[^0-9.]/g, '');
+    // Take the number itself, so the dot in "Rs. 500" is not read as ".500".
+    const cleaned = (value.match(/\d[\d,]*(?:\.\d+)?/)?.[0] || '').replace(/,/g, '');
     const parsed = Number(cleaned);
     return cleaned && Number.isFinite(parsed) ? parsed : null;
   }
   return null;
 };
 
+/** Accepts "22:05" as well as "10:05 PM"; returns 24-hour HH:MM. */
+const toTime = (value: unknown): string | null => {
+  const match = /^(\d{1,2}):([0-5]\d)(?::\d{2})?\s*([ap])?\.?(?:m\.?)?$/i.exec(String(value ?? '').trim());
+  if (!match) return null;
+  let hours = Number(match[1]);
+  const half = (match[3] || '').toLowerCase();
+  if (half && (hours < 1 || hours > 12)) return null;
+  if (half) hours = (hours % 12) + (half === 'p' ? 12 : 0);
+  return hours > 23 ? null : `${String(hours).padStart(2, '0')}:${match[2]}`;
+};
+
 export function sanitizeReading(raw: Record<string, unknown> | null): ProofReading {
   if (!raw) return { utr: '', amount: null, date: null, time: null, paymentStatus: 'unknown' };
   const utrDigits = String(raw.utr ?? '').replace(/\D/g, '');
   const date = typeof raw.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.date.trim()) ? raw.date.trim() : null;
-  const time = typeof raw.time === 'string' && /^([01]?\d|2[0-3]):[0-5]\d$/.test(raw.time.trim()) ? raw.time.trim() : null;
+  const time = toTime(raw.time);
   const status = String(raw.status ?? '').toLowerCase();
-  const paymentStatus: PaymentStatus = /succe|complet|paid|done/.test(status) ? 'success'
-    : /fail|declin|reject|unsucc/.test(status) ? 'failed'
-      : /pend|process|progress/.test(status) ? 'pending' : 'unknown';
-  return { utr: utrDigits.length === 12 ? utrDigits : '', amount: toAmount(raw.amount), date, time, paymentStatus };
+  // Failure words are checked first: "unsuccessful" also contains "succe".
+  const paymentStatus: PaymentStatus = /fail|declin|reject|unsucc|not\s+succ/.test(status) ? 'failed'
+    : /pend|process|progress/.test(status) ? 'pending'
+      : /succe|complet|paid|done/.test(status) ? 'success' : 'unknown';
+  return { utr: utrDigits.length === 12 ? utrDigits : '', amount: toAmount(raw.amount), date, time, paymentStatus, payee: [raw.payee, raw.payeeUpi].filter(part => typeof part === 'string').join(' ') };
 }
 
 export interface ProofVerdict {
@@ -54,7 +69,7 @@ export interface ProofVerdict {
   paidAtIso: string | null;
 }
 
-export const FRESH_MINUTES = 30;
+export const FRESH_MINUTES = 15;
 const FUTURE_TOLERANCE_MINUTES = 5;
 const IST_OFFSET_MINUTES = 330;
 
@@ -63,19 +78,12 @@ export function buildVerdict(reading: ProofReading, expectedAmount: number, nowM
   const amountStatus: AmountStatus = reading.amount === null ? 'notfound' : Math.abs(reading.amount - expectedAmount) < 0.005 ? 'match' : 'mismatch';
   const seen = reading.amount === null ? [] : [reading.amount];
 
-  if (!reading.date) return { amountStatus, seen, timeStatus: 'unknown', paidAtIso: null };
+  // Both the date and the time must be readable.
+  if (!reading.date || !reading.time) return { amountStatus, seen, timeStatus: 'unknown', paidAtIso: null };
   const [year, month, day] = reading.date.split('-').map(Number);
-  let timeStatus: TimeStatus;
-  let paidMs: number;
-  if (reading.time) {
-    const [hours, minutes] = reading.time.split(':').map(Number);
-    paidMs = Date.UTC(year, month - 1, day, hours, minutes) - IST_OFFSET_MINUTES * 60000;
-    const diff = (nowMs - paidMs) / 60000;
-    timeStatus = diff < -FUTURE_TOLERANCE_MINUTES ? 'future' : diff > FRESH_MINUTES ? 'stale' : 'fresh';
-  } else {
-    paidMs = Date.UTC(year, month - 1, day, 12, 0) - IST_OFFSET_MINUTES * 60000;
-    const istToday = new Date(nowMs + IST_OFFSET_MINUTES * 60000).toISOString().slice(0, 10);
-    timeStatus = reading.date === istToday ? 'fresh' : reading.date > istToday ? 'future' : 'stale';
-  }
+  const [hours, minutes] = reading.time.split(':').map(Number);
+  const paidMs = Date.UTC(year, month - 1, day, hours, minutes) - IST_OFFSET_MINUTES * 60000;
+  const diff = (nowMs - paidMs) / 60000;
+  const timeStatus: TimeStatus = diff < -FUTURE_TOLERANCE_MINUTES ? 'future' : diff > FRESH_MINUTES ? 'stale' : 'fresh';
   return { amountStatus, seen, timeStatus, paidAtIso: new Date(paidMs).toISOString() };
 }

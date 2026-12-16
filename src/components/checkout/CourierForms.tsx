@@ -1,3 +1,4 @@
+import { EXPIRED_MESSAGE, isPaymentExpired } from '../../domain/paymentProof';
 import React, { useState } from 'react';
 import { useTr } from '../../lang/ui';
 import { Order, CourierBill } from '../../domain/types';
@@ -80,7 +81,12 @@ export function CourierPaymentForm({
       setError(proofProblem);
       return;
     }
-    if (check?.blocking) {
+    if (!check) return;
+    if (!check.blocking && isPaymentExpired(check.paidAt)) {
+      setError(EXPIRED_MESSAGE);
+      return;
+    }
+    if (check.blocking) {
       setError(check.blocking);
       return;
     }
@@ -115,7 +121,7 @@ export function CourierPaymentForm({
         <p role="status" style={{ marginBottom: 0 }}>{tr('Sign in to submit this courier payment.')}</p>
       ) : (
         <form onSubmit={submit} style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.6rem' }}>
-          <div style={{ flexBasis: '100%' }}><PaymentProofCapture file={proof} onFile={setProof} utr={utr} onUtr={setUtr} expectedAmount={order.courierBill.amount} onCheck={setCheck} label={tr('Payment screenshot (PhonePe, GPay, Paytm or bank app)')} /></div>
+          <div style={{ flexBasis: '100%' }}><PaymentProofCapture file={proof} onFile={setProof} utr={utr} onUtr={setUtr} expectedAmount={order.courierBill.amount} shop={{ upiId, payeeName }} onCheck={setCheck} label={tr('Payment screenshot (PhonePe, GPay, Paytm or bank app)')} /></div>
           <button type="submit" disabled={submitting} style={{ alignSelf: 'end', backgroundColor: 'var(--mr-primary)', color: '#fff', border: 0, borderRadius: '4px', padding: '0.6rem 0.8rem', cursor: 'pointer', fontWeight: 'bold' }}>
             {submitting ? tr('Submitting...') : `Submit ₹${order.courierBill.amount} payment`}
           </button>

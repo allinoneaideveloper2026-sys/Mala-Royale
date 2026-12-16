@@ -135,7 +135,7 @@ describe('payment time must be close to now', () => {
     expect(classifyPaymentTime(readPaymentTime('17 Nov 2026, 09:00 AM'), now)).toBe('stale');
     expect(classifyPaymentTime(readPaymentTime('15 Nov 2026, 10:42 AM'), now)).toBe('stale');
     expect(classifyPaymentTime(readPaymentTime('17 Nov 2026, 11:30 AM'), now)).toBe('future');
-    expect(classifyPaymentTime(readPaymentTime('17 Nov 2026'), now)).toBe('fresh');
+    expect(classifyPaymentTime(readPaymentTime('17 Nov 2026'), now)).toBe('unknown');
     expect(classifyPaymentTime(null, now)).toBe('unknown');
   });
 });

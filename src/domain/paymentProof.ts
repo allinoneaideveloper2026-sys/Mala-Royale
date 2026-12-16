@@ -95,7 +95,9 @@ export function readPaidAmounts(text: string): number[] {
   return found;
 }
 
-export function classifyAmount(text: string, expected: number): { status: AmountStatus; seen: number[] } {
+export function classifyAmount(fullText: string, expected: number): { status: AmountStatus; seen: number[] } {
+  // Skip advert lines such as "payments up to ₹10,000".
+  const text = fullText.split('\n').filter(line => !/\bup\s?to\b/i.test(line)).join('\n');
   const seen = readPaidAmounts(text);
   if (seen.some(value => Math.abs(value - expected) < 0.005)) return { status: 'match', seen };
   // The rupee sign is often misread by OCR, so fall back to any stand-alone number in the text.
@@ -147,17 +149,33 @@ export function readPaymentTime(text: string): { date: Date; hasTime: boolean } 
 
 export type TimeStatus = 'fresh' | 'stale' | 'future' | 'unknown';
 
-export const PAYMENT_FRESH_MINUTES = 30;
+export const PAYMENT_FRESH_MINUTES = 15;
 const FUTURE_TOLERANCE_MINUTES = 5;
 
-/** Is the payment time in the screenshot close to now? Without a clock time, the same calendar day counts as fresh. */
+/** Is the payment time in the screenshot close to now? Both date and clock time are required. */
 export function classifyPaymentTime(paid: { date: Date; hasTime: boolean } | null, now: Date = new Date()): TimeStatus {
-  if (!paid) return 'unknown';
+  if (!paid || !paid.hasTime) return 'unknown';
   const diffMinutes = (now.getTime() - paid.date.getTime()) / 60000;
-  if (!paid.hasTime) {
-    return paid.date.toDateString() === now.toDateString() ? 'fresh' : (paid.date.getTime() > now.getTime() ? 'future' : 'stale');
-  }
   if (diffMinutes < -FUTURE_TOLERANCE_MINUTES) return 'future';
   if (diffMinutes > PAYMENT_FRESH_MINUTES) return 'stale';
   return 'fresh';
+}
+
+export const PAID_HELP = 'Already paid? Do not pay again. Use "Report a problem" at the bottom of the page and send your amount, UTR and phone number.';
+
+export const EXPIRED_MESSAGE = `Your payment is now more than ${PAYMENT_FRESH_MINUTES} minutes old, so the order cannot be placed online. ${PAID_HELP}`;
+
+/** Checked again when the order is submitted, because time passes while the form is open. */
+export function isPaymentExpired(paidAtIso: string | undefined, nowMs: number = Date.now()): boolean {
+  const paidMs = Date.parse(paidAtIso || '');
+  return !Number.isFinite(paidMs) || nowMs - paidMs > (PAYMENT_FRESH_MINUTES + 1) * 60000;
+}
+
+export interface Shop { upiId: string; payeeName: string }
+
+/** Does the screenshot show the shop as the receiver, by UPI ID or by name? */
+export function payeeAppears(text: string, shop: Shop): boolean {
+  const squash = (value: string) => value.toLowerCase().replace(/[^a-z0-9@]/g, '');
+  const seen = squash(text);
+  return [shop.upiId, shop.payeeName].map(squash).some(wanted => wanted.length >= 4 && seen.includes(wanted));
 }

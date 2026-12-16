@@ -86,12 +86,12 @@ function allowed(uid: string, limit = 12, windowMs = 3_600_000): boolean {
 // ---------- Reading a payment screenshot ----------
 const PROMPT = `You are reading a screenshot of a successful UPI payment made in an Indian payment app (PhonePe, Google Pay, Paytm, BHIM or a bank app).
 Return ONLY one JSON object, with these keys and nothing else:
-{"app": string|null, "status": "success"|"failed"|"pending"|"unknown", "amount": number|null, "utr": string|null, "date": "YYYY-MM-DD"|null, "time": "HH:MM"|null, "payee": string|null}
+{"app": string|null, "status": "success"|"failed"|"pending"|"unknown", "amount": number|null, "utr": string|null, "date": "YYYY-MM-DD"|null, "time": "HH:MM"|null, "payee": string|null, "payeeUpi": string|null}
 Rules:
 - "amount" is the rupee amount paid, as a plain number (no symbol, no commas).
 - "utr" is the 12-digit UPI reference. It can be labelled UTR, UPI Ref No, UPI transaction ID or Reference number. Do NOT use the longer "Transaction ID" that starts with letters (like T2611...). If you cannot read all 12 digits clearly, use null.
 - "date" and "time" are when the payment was made, as printed. Use 24-hour time.
-- Use null for anything you cannot read clearly. Never guess digits.`;
+- "payee" is the name of who RECEIVED the money and "payeeUpi" their UPI ID, never the payer.\n- Use null for anything you cannot read clearly. Never guess digits.`;
 
 async function readProof(request: Request, env: Env, uid: string): Promise<Response> {
   if (!allowed(uid)) return json({ ok: false, error: 'Too many screenshots in the last hour. Please try again later.' }, 429);
@@ -112,8 +112,10 @@ async function readProof(request: Request, env: Env, uid: string): Promise<Respo
   try {
     const result = await env.AI.run(VISION_MODEL, {
       messages: [
-        { role: 'user', content: [{ type: 'text', text: PROMPT }, { type: 'image_url', image_url: { url: image } }] },
+        { role: 'user', content: `${PROMPT}\nIf the year is not printed, the year is ${new Date(Date.now() + 19_800_000).getUTCFullYear()}.` },
       ],
+      // Cloudflare's documented way to give this model a picture.
+      image,
       max_tokens: 300,
       temperature: 0,
     });

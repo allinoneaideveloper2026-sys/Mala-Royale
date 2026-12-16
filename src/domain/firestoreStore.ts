@@ -1,3 +1,4 @@
+import { PAID_HELP } from './paymentProof';
 import {
   collection,
   deleteDoc,
@@ -630,7 +631,7 @@ export async function createCloudOrder(
       if (line.kuchuId) {
         const kuchu = kuchuById.get(line.kuchuId);
         if (!kuchu || kuchu.active === false || !(product.compatibleKuchuIds || []).includes(line.kuchuId)) {
-          throw new Error(`The Kuchu design for "${product.name}" is no longer available. Please choose again.`);
+          throw new Error(`The Kuchu design for "${product.name}" is no longer available. Please choose again. ${PAID_HELP}`);
         }
         expected += kuchu.price;
       }
@@ -644,18 +645,18 @@ export async function createCloudOrder(
     const reservations: Array<{ ref: DocumentReference; quantity: number }> = [];
     productSnapshots.forEach((productSnapshot, index) => {
       if (!productSnapshot.exists()) {
-        throw new Error('An item in your cart is no longer available. Please refresh the page and try again.');
+        throw new Error('An item in your cart is no longer available. Please refresh the page and try again. ' + PAID_HELP);
       }
       const product = productSnapshot.data() as Product;
       if (product.status === 'COMING_SOON' || product.status === 'OUT_OF_STOCK') {
-        throw new Error(`"${product.name}" is not available right now. Please remove it from your cart.`);
+        throw new Error(`"${product.name}" is not available right now. Please remove it from your cart. ${PAID_HELP}`);
       }
       if (typeof product.quantity !== 'number') return;
       const requested = stockEntries[index][1];
       if (product.quantity < requested) {
         throw new Error(product.quantity > 0
-          ? `Only ${product.quantity} left of "${product.name}". Please lower the quantity in your cart.`
-          : `"${product.name}" has just sold out. Please remove it from your cart.`);
+          ? `Only ${product.quantity} left of "${product.name}". Please lower the quantity in your cart. ${PAID_HELP}`
+          : `"${product.name}" has just sold out. Please remove it from your cart. ${PAID_HELP}`);
       }
       reservations.push({ ref: productSnapshot.ref, quantity: product.quantity - requested });
     });
