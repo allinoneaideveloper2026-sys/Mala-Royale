@@ -13,6 +13,7 @@ const summary = (address: CustomerAddress) => [address.fullName, address.street1
 /** "My profile": Customer ID, Gmail, name, WhatsApp number, and saved delivery addresses with one marked Primary. */
 export default function CustomerProfileModal({
   profile,
+  loadError,
   gmail,
   addresses,
   onSaveProfile,
@@ -24,6 +25,7 @@ export default function CustomerProfileModal({
   tr,
 }: {
   profile: CustomerProfile | null;
+  loadError?: string;
   gmail: string;
   addresses: SavedDeliveryAddress[];
   onSaveProfile: (fields: { name: string; whatsappNumber: string }) => Promise<void>;
@@ -147,7 +149,7 @@ export default function CustomerProfileModal({
               <label style={{ display: 'grid', gap: '0.25rem', fontSize: '0.8rem', fontWeight: 700 }}>
                 {tr('Customer ID')}
                 <span style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
-                  <input readOnly value={profile ? profile.customerId : tr('Creating...')} aria-label={tr('Customer ID')} style={{ ...field, background: 'var(--mr-tint)', fontFamily: 'ui-monospace, Menlo, monospace', fontWeight: 700 }} />
+                  <input readOnly value={profile ? profile.customerId : loadError ? tr('Not created') : tr('Creating...')} aria-label={tr('Customer ID')} style={{ ...field, background: 'var(--mr-tint)', fontFamily: 'ui-monospace, Menlo, monospace', fontWeight: 700 }} />
                   <button type="button" className="mr-chip" onClick={() => void copyId()} disabled={!profile}>{copied ? tr('Copied') : tr('Copy')}</button>
                 </span>
               </label>
@@ -167,6 +169,7 @@ export default function CustomerProfileModal({
               </label>
             </div>
             {profileError && <p role="alert" style={{ margin: 0, color: '#b00020', fontSize: '0.85rem' }}>{profileError}</p>}
+            {!profile && loadError && <p role="alert" style={{ color: '#b00020' }}>{tr('We could not set up your profile. Please reload the page and try again.')} ({loadError})</p>}
             <div style={{ display: 'flex', gap: '0.7rem', alignItems: 'center' }}>
               <button type="button" className="mr-btn" disabled={busy || !profile || !profileChanged} onClick={() => void saveProfile()}>{tr('Save profile')}</button>
               {profileNote && <span role="status" style={{ color: '#1b5e20', fontSize: '0.88rem' }}>{profileNote}</span>}

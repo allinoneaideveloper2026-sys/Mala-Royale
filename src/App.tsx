@@ -417,13 +417,16 @@ export default function App() {
     if (fresh.length > 0 && hostAlertSettings.active) setNewOrderAlerts(current => [...fresh, ...current].slice(0, 4));
   }, [activeOrders, isStaff, hostAlertSettings.active]);
 
+  const [profileLoadError, setProfileLoadError] = useState('');
+
   // Customer profile: made once, on the first Gmail sign-in (shoppers only), then kept up to date live.
   useEffect(() => {
     if (!firebaseConfigured || firebaseLoading || isStaff || !googleUser || !canUseProfile(googleUser.email, googleUser.isAnonymous)) { setCustomerProfile(null); return undefined; }
     let cancelled = false;
     let stop: (() => void) | undefined;
     ensureCustomerProfile(googleUser.uid, googleUser.email as string)
-      .catch(() => undefined)
+      .then(() => setProfileLoadError(''))
+      .catch((error: { code?: string }) => { console.error('Customer profile:', error); setProfileLoadError(error?.code || 'unknown error'); })
       .finally(() => { if (!cancelled) stop = subscribeCustomerProfile(googleUser.uid, setCustomerProfile, () => undefined); });
     return () => { cancelled = true; stop?.(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -3229,7 +3232,7 @@ export default function App() {
         <SiteFooter onReport={() => setReportOpen(true)} statsOn={statsOn} onStats={on => { setStatsOn(on); setStatsEnabled(on); }} pages={sitePages} whatsapp={hostWhatsApp} whatsappUrl={hostWhatsApp ? whatsAppLink(hostWhatsApp, 'Hello Mala Royale, I have a question.') : undefined} onOpen={setPageView} tr={tr} />
       )}
       {profileOpen && googleUser && (
-        <CustomerProfileModal
+        <CustomerProfileModal loadError={profileLoadError}
           profile={customerProfile}
           gmail={googleUser.email || ''}
           addresses={savedAddresses}
