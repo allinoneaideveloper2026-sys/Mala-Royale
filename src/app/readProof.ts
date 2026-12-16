@@ -61,11 +61,11 @@ async function readOnServer(file: File, expectedAmount: number, shop: Shop): Pro
 
 async function readInBrowser(file: File, expectedAmount: number, shop: Shop, onProgress?: (fraction: number) => void): Promise<ProofResult> {
   const first = parseText(await readScreenshotText(file, onProgress), expectedAmount, shop);
-  if (first.utr && first.amountStatus === 'match' && first.timeStatus !== 'unknown' && first.payeeFound) return first;
+  if (first.amountStatus === 'match') return first;
   // Something is missing: read a high-contrast copy and fill only the gaps.
   const text = await readScreenshotText(file, onProgress, 40000, true).catch(() => '');
   const next = parseText(text, expectedAmount, shop);
-  const amount = first.amountStatus === 'match' || next.amountStatus === 'notfound' ? first : next;
+  const amount = next.amountStatus === 'notfound' ? first : next;
   const time = first.timeStatus !== 'unknown' ? first : next;
   return {
     ...first,
@@ -103,7 +103,7 @@ function parseText(text: string, expectedAmount: number, shop: Shop): ProofResul
 export async function readPaymentProof(file: File, expectedAmount: number, shop: Shop, onProgress?: (fraction: number) => void): Promise<ProofResult> {
   try {
     const server = await readOnServer(file, expectedAmount, shop);
-    if (server.utr && server.timeStatus !== 'unknown' && server.payeeFound) return server;
+    if (server.amountStatus === 'match') return server;
     // The AI missed something: ask the backup reader to fill only the gaps.
     const second = await readInBrowser(file, expectedAmount, shop, onProgress).catch(() => null);
     if (!second) return server;
@@ -111,6 +111,7 @@ export async function readPaymentProof(file: File, expectedAmount: number, shop:
     const filled = (!server.utr && second.utr) || (!server.payeeFound && second.payeeFound) || time === second && second.timeStatus !== 'unknown';
     return {
       ...server,
+      amountStatus: second.amountStatus === 'match' ? 'match' : server.amountStatus,
       utr: server.utr || second.utr,
       payeeFound: server.payeeFound || second.payeeFound,
       timeStatus: time.timeStatus,

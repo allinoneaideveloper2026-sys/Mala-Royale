@@ -73,33 +73,12 @@ export function PaymentProofCapture({
     readPaymentProof(file, expectedAmount, shop, fraction => { if (!cancelled) setProgress(fraction); })
       .then(result => {
         if (cancelled) return;
-        setReadUtr(result.utr);
-        setSeenBy({ payeeFound: result.payeeFound, reader: result.reader });
         setAmountFound(result.amountStatus === 'match');
-        setTimeStatus(result.timeStatus);
-        setPaidAt(result.paidAtIso);
-        const paidText = result.paidAtIso ? new Date(result.paidAtIso).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
-        if (result.source === 'server' && !result.utr && result.timeStatus === 'unknown' && result.paymentStatus === 'unknown') {
-          setBlocking('This does not look like a payment confirmation screenshot (no payment reference, time or success message found). Please attach the screenshot your payment app shows after you pay.');
-        } else if (result.paymentStatus === 'failed' || result.paymentStatus === 'pending') {
-          setBlocking(`This screenshot shows a payment that is ${result.paymentStatus === 'failed' ? 'not successful' : 'still pending'}. Please wait until the payment succeeds, then attach the final screenshot.`);
-        } else if (result.amountStatus === 'mismatch') {
-          setBlocking(`This screenshot shows ₹${result.seen.join(', ₹')}, but your order total (after offers) is ₹${expectedAmount}. Please pay exactly ₹${expectedAmount} and attach that screenshot. ${PAID_HELP}`);
-        } else if (result.amountStatus === 'notfound') {
-          setBlocking(`We could not find ₹${expectedAmount} in this screenshot. Please attach a clear screenshot of your payment of exactly ₹${expectedAmount}.`);
-        } else if (!result.utr) {
-          setBlocking(`We could not read the 12-digit UTR. Open the full payment details in your app and attach that screen. ${PAID_HELP}`);
-        } else if ((shop.upiId || shop.payeeName) && !result.payeeFound) {
-          setBlocking(`This screenshot does not show a payment to ${shop.payeeName || shop.upiId}. ${PAID_HELP}`);
-        } else if (result.timeStatus === 'unknown') {
-          setBlocking(`We could not read the payment date and time. Attach the full, uncropped success screen showing both. ${PAID_HELP}`);
-        } else if (result.timeStatus === 'stale') {
-          setBlocking(`This screenshot shows a payment made on ${paidText}, which is more than 15 minutes old. ${PAID_HELP}`);
-        } else if (result.timeStatus === 'future') {
-          setBlocking(`This screenshot shows a payment time (${paidText}) that is in the future. Please attach the screenshot of the payment you just made.`);
+        if (result.paymentStatus === 'failed' || result.paymentStatus === 'pending') {
+          setBlocking(`This screenshot shows a payment that is ${result.paymentStatus === 'failed' ? 'not successful' : 'still pending'}. Attach the screenshot of the successful payment.`);
+        } else if (result.amountStatus !== 'match') {
+          setBlocking(`The screenshot amount does not match your order total of ₹${expectedAmount}. Attach a clear screenshot of that payment. ${PAID_HELP}`);
         }
-        if (result.utr) onUtr(result.utr);
-        else setNote('We could not read the UTR from this screenshot. Please type the 12-digit UTR shown in your payment app.');
       })
       .catch(() => {
         // No reading means no verification, so the order is not placed.
@@ -120,7 +99,6 @@ export function PaymentProofCapture({
     <div style={{ display: 'grid', gap: '0.5rem', margin: '0.6rem 0', fontSize: '0.9rem' }}>
       <label style={{ display: 'block' }}>
         <span style={{ display: 'block', marginBottom: '0.3rem', fontWeight: 'bold' }}>{label}</span>
-        <span style={{ display: 'block', marginBottom: '0.3rem' }}>Attach it and place your order within 15 minutes of paying.</span>
         <input
           type="file"
           accept="image/*"
@@ -134,7 +112,7 @@ export function PaymentProofCapture({
       {file && !reading && (
         <label style={{ display: 'block' }}>
           <span style={{ display: 'block', marginBottom: '0.3rem', fontWeight: 'bold' }}>
-            UTR (12 digits){readUtr && readUtr === utr.trim() ? ' - read from your screenshot, please check it' : ''}
+            Type the 12-digit UTR from your payment app
           </span>
           <input
             value={utr}
@@ -150,7 +128,7 @@ export function PaymentProofCapture({
       )}
       {note && <span role="status" style={{ color: '#8a4b08' }}>{note}</span>}
       {blocking && <span role="alert" style={{ color: '#8b1e2d', background: '#fdecea', border: '1px solid #f5b5bd', borderRadius: '6px', padding: '0.5rem' }}>{blocking}</span>}
-      {file && !reading && !blocking && amountFound === true && <span role="status" style={{ color: '#1b5e20' }}>Amount ₹{expectedAmount} found{timeStatus === 'fresh' ? ' and the payment time looks right' : ''}.</span>}
+      {file && !reading && !blocking && amountFound === true && <span role="status" style={{ color: '#1b5e20' }}>Amount ₹{expectedAmount} found.</span>}
     </div>
   );
 }
@@ -163,19 +141,9 @@ export function ProofCheckBadges({ check, expectedAmount }: { check?: ProofCheck
   );
   return (
     <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: '0.3rem', marginLeft: '0.4rem' }}>
-      {check.utrSource === 'auto' && check.reader === 'ai' && check.payeeFound && check.amountFound && check.timeStatus === 'fresh'
-        ? chip('Matched: check bank, then confirm', true) : chip('Needs review', false)}
-      {check.payeeFound ? chip('Paid to the shop', true) : chip('Receiver not verified', false)}
-      {check.reader === 'backup' && chip('Read by backup reader', false)}
-      {check.utrSource === 'auto' && chip('UTR read from screenshot', true)}
-      {check.utrSource === 'edited' && chip('UTR changed by customer after reading', false)}
-      {check.utrSource === 'manual' && chip('UTR typed by customer', false)}
+      {chip('Confirm the UTR in your bank before accepting', false)}
       {check.amountFound === true && chip(`₹${expectedAmount} found in screenshot`, true)}
       {check.amountFound === false && chip(`₹${expectedAmount} not found in screenshot`, false)}
-      {check.timeStatus === 'fresh' && chip('Payment time matches order time', true)}
-      {(check.timeStatus === 'unknown' || !check.timeStatus) && chip('Payment time not read', false)}
-      {check.timeStatus === 'stale' && chip('Payment time is old', false)}
-      {check.timeStatus === 'future' && chip('Payment time is in the future', false)}
     </span>
   );
 }

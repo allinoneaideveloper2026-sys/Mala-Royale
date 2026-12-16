@@ -14,6 +14,7 @@ const summary = (address: CustomerAddress) => [address.fullName, address.street1
 export default function CustomerProfileModal({
   profile,
   loadError,
+  onSignOut,
   gmail,
   addresses,
   onSaveProfile,
@@ -26,6 +27,7 @@ export default function CustomerProfileModal({
 }: {
   profile: CustomerProfile | null;
   loadError?: string;
+  onSignOut: () => void;
   gmail: string;
   addresses: SavedDeliveryAddress[];
   onSaveProfile: (fields: { name: string; whatsappNumber: string }) => Promise<void>;
@@ -171,6 +173,7 @@ export default function CustomerProfileModal({
             {profileError && <p role="alert" style={{ margin: 0, color: '#b00020', fontSize: '0.85rem' }}>{profileError}</p>}
             {!profile && loadError && <p role="alert" style={{ color: '#b00020' }}>{tr('We could not set up your profile. Please reload the page and try again.')} ({loadError})</p>}
             <div style={{ display: 'flex', gap: '0.7rem', alignItems: 'center' }}>
+              <button type="button" className="mr-chip" onClick={onSignOut}>{tr('Sign out')}</button>
               <button type="button" className="mr-btn" disabled={busy || !profile || !profileChanged} onClick={() => void saveProfile()}>{tr('Save profile')}</button>
               {profileNote && <span role="status" style={{ color: '#1b5e20', fontSize: '0.88rem' }}>{profileNote}</span>}
             </div>

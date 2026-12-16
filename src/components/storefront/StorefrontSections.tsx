@@ -1,3 +1,4 @@
+import { isPurchasable } from '../../app/shared';
 import React, { useEffect, useRef, useState } from 'react';
 import type { Order, Product } from '../../domain/types';
 import { useTr } from '../../lang/ui';
@@ -95,7 +96,7 @@ export function StoryShowcase({ products, onSelect }: StoryShowcaseProps) {
   const tr = useTr();
   const now = Date.now();
   const featured = [...products]
-    .filter(product => product.status !== 'COMING_SOON' && !(typeof product.quantity === 'number' && product.quantity <= 0))
+    .filter(isPurchasable)
     .sort((left, right) => cardBadges(right, now).length - cardBadges(left, now).length)
     .slice(0, 8);
   if (featured.length < 3) return null;

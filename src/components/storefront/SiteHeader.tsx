@@ -19,7 +19,7 @@ export default function SiteHeader({
   /** Page links such as About us and Contact. */
   links: Array<{ label: string; onClick: () => void }>;
   /** The shopper's profile button (or Sign in when signed out). */
-  account?: { signedIn: boolean; label: string; onClick: () => void };
+  account?: { signedIn: boolean; text?: string; label: string; onClick: () => void };
   onHome: () => void;
   search: string;
   onSearch: (value: string) => void;
@@ -36,7 +36,7 @@ export default function SiteHeader({
     <header className="mr-header">
       <div className="mr-header-row">
         <a className="mr-logo" href="#top" aria-label="Mala Royale home" onClick={event => { event.preventDefault(); onHome(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
-          <img className="mr-logo-wordmark" src="./brand/logo-wordmark-ivory.webp" alt="Mala Royale - Where Tradition Meets Royalty" width="132" height="48" />
+          <img src="./brand/logo-monogram.png" alt="Mala Royale - Where Tradition Meets Royalty" width="56" height="56" style={{ height: '56px', width: '56px' }} />
         </a>
         {shopping && (
           <div className="mr-search" role="search">
@@ -45,10 +45,10 @@ export default function SiteHeader({
           </div>
         )}
         <div style={{ display: 'flex', gap: '0.2rem', marginLeft: shopping ? 0 : 'auto' }}>
-          {shopping && account && (
-            <button type="button" className="mr-icon-btn mr-account" onClick={account.onClick} aria-label={account.signedIn ? `${tr('My profile')}: ${account.label}` : tr('Sign in')} title={account.label}>
+          {account && (
+            <button type="button" className="mr-icon-btn mr-account" onClick={account.onClick} aria-label={account.text || (account.signedIn ? `${tr('My profile')}: ${account.label}` : tr('Sign in'))} title={account.label}>
               <UserIcon />
-              <span className="mr-account-label">{account.signedIn ? tr('Profile') : tr('Sign in')}</span>
+              <span className="mr-account-label">{account.text || (account.signedIn ? tr('Profile') : tr('Sign in'))}</span>
             </button>
           )}
           {shopping && (

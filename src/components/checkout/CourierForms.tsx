@@ -1,4 +1,3 @@
-import { EXPIRED_MESSAGE, isPaymentExpired } from '../../domain/paymentProof';
 import React, { useState } from 'react';
 import { useTr } from '../../lang/ui';
 import { Order, CourierBill } from '../../domain/types';
@@ -82,10 +81,6 @@ export function CourierPaymentForm({
       return;
     }
     if (!check) return;
-    if (!check.blocking && isPaymentExpired(check.paidAt)) {
-      setError(EXPIRED_MESSAGE);
-      return;
-    }
     if (check.blocking) {
       setError(check.blocking);
       return;

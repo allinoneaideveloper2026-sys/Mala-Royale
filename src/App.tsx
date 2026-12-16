@@ -81,14 +81,7 @@ const LazyFallback = () => <p style={{ padding: '0.75rem', color: '#6b6b6b' }}>L
 
 export default function App() {
   // Navigation & Authentication State
-  const [lang, setLang] = useState<UiLanguage>(() => {
-    try {
-      const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
-      return isUiLanguage(stored) ? stored : 'en';
-    } catch {
-      return 'en';
-    }
-  });
+  const [lang] = useState<UiLanguage>('en'); // English only for now
   const [role, setRole] = useState<UserRole>('CUSTOMER');
   const [userEmail, setUserEmail] = useState('customer@gmail.com');
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
@@ -1666,10 +1659,6 @@ export default function App() {
         alert(tr('Enter a valid email address to get updates by email, or untick the email box.'));
         return;
       }
-      if (proofCheck && !proofCheck.blocking && isPaymentExpired(proofCheck.paidAt)) {
-        alert(EXPIRED_MESSAGE);
-        return;
-      }
       if (!proofCheck) {
         alert('Please wait until your screenshot has been checked.');
         return;
@@ -2076,7 +2065,7 @@ export default function App() {
   const viewRelated = viewProduct && similarIds
     ? similarIds.map(id => products.find(product => product.id === id)).filter((product): product is Product => Boolean(product) && isPurchasable(product as Product)).slice(0, 8)
     : viewRelatedByCategory;
-  const recentProducts = recent.ids.map(id => products.find(product => product.id === id)).filter((product): product is Product => Boolean(product)).slice(0, 10);
+  const recentProducts = recent.ids.map(id => products.find(product => product.id === id)).filter((product): product is Product => Boolean(product) && isPurchasable(product as Product)).slice(0, 10);
   const popularProducts = popularList.map(id => products.find(product => product.id === id)).filter((product): product is Product => Boolean(product) && isPurchasable(product as Product)).slice(0, 8);
 
   // Record what the shopper looks at (anonymous) and remember it for "Recently viewed".
@@ -2125,7 +2114,8 @@ export default function App() {
         .mr-zoomable:hover img { transform: scale(1.06); }
       `}</style>
 
-      {/* ROLE SWITCHER & LANGUAGE HEADER */}
+      {/* ROLE BAR: staff only */}
+      {(isStaff || !firebaseConfigured) && (
       <div style={{ backgroundColor: 'var(--mr-ink)', color: '#fff', padding: '0.6rem 1.2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', fontSize: '0.85rem' }}>
         <div>
           {isStaff || !firebaseConfigured ? (
@@ -2135,16 +2125,7 @@ export default function App() {
           ) : null}
         </div>
         <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-          <select aria-label={tr('Language')} value={lang} onChange={(e) => setLang(e.target.value as UiLanguage)} style={{ padding: '0.25rem', borderRadius: '4px' }}>
-            {LANGUAGES.map(language => <option key={language.code} value={language.code}>{language.label}</option>)}
-          </select>
-          {firebaseConfigured ? (
-            googleUser ? (
-              <button onClick={handleSignOut} style={{ padding: '0.35rem 0.9rem', cursor: 'pointer', borderRadius: '999px', border: '1px solid #dadce0', backgroundColor: '#fff', color: '#3c4043', fontWeight: 600 }}>{tr('Sign out')}</button>
-            ) : (
-              <GoogleSignInButton onClick={() => void handleGoogleSignIn()} disabled={firebaseLoading} label={firebaseLoading ? tr('Checking session...') : tr('Sign in with Google')} />
-            )
-          ) : (
+          {!firebaseConfigured && (
             <select value={userEmail} onChange={(e) => handleEmailSwitch(e.target.value)} style={{ padding: '0.25rem', borderRadius: '4px' }}>
               <option value="customer@gmail.com">{t.roleCustomer}</option>
               <option value={CONFIG.ownerEmails[0]}>{t.roleHost}</option>
@@ -2153,6 +2134,7 @@ export default function App() {
           )}
         </div>
       </div>
+      )}
 
       {(isStaff || !firebaseConfigured) ? (
         <div aria-live="polite" style={{ padding: '0.55rem 1.2rem', backgroundColor: firebaseConfigured ? '#e8f5e9' : '#fff3cd', color: firebaseConfigured ? '#1b5e20' : '#664d03', fontSize: '0.85rem' }}>
@@ -2171,7 +2153,7 @@ export default function App() {
       <div className="mr-announce">{tr('Where Tradition Meets Royalty')}</div>
       <SiteHeader
         links={isStaff ? [{ label: sitePages.about.title, onClick: () => setPageView('about') }, { label: sitePages.contact.title, onClick: () => setPageView('contact') }] : []}
-        account={{ signedIn: Boolean(googleUser), label: googleUser ? (customerProfile?.name || googleUser.email || tr('Profile')) : tr('Sign in'), onClick: () => { if (googleUser) setProfileOpen(true); else void handleGoogleSignIn(); } }}
+        account={{ signedIn: Boolean(googleUser), label: googleUser ? (customerProfile?.name || googleUser.email || tr('Profile')) : tr('Sign in'), text: isStaff && googleUser ? tr('Sign out') : undefined, onClick: () => { if (firebaseLoading) return; if (!googleUser) void handleGoogleSignIn(); else if (isStaff) void handleSignOut(); else setProfileOpen(true); } }}
         onHome={() => { setCustomerTab('SHOP'); withViewTransition(() => { setCategoryFilter('All'); setWishOnly(false); setColorFilter(''); setSearchText(''); }); }}
         search={searchText}
         onSearch={value => { setCustomerTab('SHOP'); setSearchText(value); }}
@@ -3232,7 +3214,7 @@ export default function App() {
         <SiteFooter onReport={() => setReportOpen(true)} statsOn={statsOn} onStats={on => { setStatsOn(on); setStatsEnabled(on); }} pages={sitePages} whatsapp={hostWhatsApp} whatsappUrl={hostWhatsApp ? whatsAppLink(hostWhatsApp, 'Hello Mala Royale, I have a question.') : undefined} onOpen={setPageView} tr={tr} />
       )}
       {profileOpen && googleUser && (
-        <CustomerProfileModal loadError={profileLoadError}
+        <CustomerProfileModal onSignOut={() => { setProfileOpen(false); void handleSignOut(); }} loadError={profileLoadError}
           profile={customerProfile}
           gmail={googleUser.email || ''}
           addresses={savedAddresses}
