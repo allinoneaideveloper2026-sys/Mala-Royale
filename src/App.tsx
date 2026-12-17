@@ -6,7 +6,7 @@ import { UserRole, Product, ProductStatus, Enquiry, Feedback, Order, CourierBill
 import { globalOrderBook } from './domain/OrderBook';
 import { auth, firebaseConfigured } from './firebase';
 import SiteHeader from './components/storefront/SiteHeader';
-import { CategoryTiles, ColorRow, HeroBanner, ProductSkeletons, type CategoryTile, type ColorTile } from './components/storefront/HomeSections';
+import { CategoryTiles, TrustRow, ColorRow, HeroBanner, ProductSkeletons, type CategoryTile, type ColorTile } from './components/storefront/HomeSections';
 import KuchuPicker from './components/storefront/KuchuPicker';
 import ProductQuickView from './components/storefront/ProductQuickView';
 import { HeartIcon } from './components/storefront/Icons';
@@ -45,7 +45,9 @@ import { PALETTE, buildItemCode, categoryCodeFor, colorCodeFor, designKeyFor, gr
 import { acceptedTotal, activeLines, isLineRejected } from './domain/orderItems';
 import OrderLines from './components/orders/OrderLines';
 import { colorsFromPhoto } from './app/photoColors';
-import { saveShippingConfig, subscribeShippingConfig, holdCloudOrder, releaseCloudOrderHold, saveUpiSettings, uploadPaymentProof, cacheProducts, refreshProductsFresh, fetchCheckoutQrFresh, resetAiMemory, submitRefundDetails, attachCloudCourierBill, checkDeliveryPincode, createCloudOrder, confirmCloudOrderDelivery, deleteCloudDeliveryAddress, deleteEnquiry, deleteFeedback, deleteProduct, isAuthorizedHost, isConfiguredDeveloper, isConfiguredOwner, markCloudOrderNotAccepted, markCloudOrderDelivered, publishProduct, saveCloudDeliveryAddress, saveAiMemory, saveCategories, saveCloudParcelDetails, saveContactSettings, saveOrderMessage, setEnquiryStatus, setFeedbackStatus, subscribeAiMemory, subscribeCategories, subscribeContactSettings, subscribeFeedback, subscribeCheckoutQr, subscribeEnquiries, subscribeSavedAddresses, subscribeOrders, subscribeProducts, submitCloudOrderForDispatch, submitCloudCourierPayment, submitEnquiry, submitFeedback, updateOrderDelivery, updateProduct, uploadCheckoutQr, uploadProductMedia, verifyCloudPayment } from './domain/firestoreStore';
+import { orderPriceProblems } from './domain/orderCheck';
+import ToggleSwitch from './components/host/ToggleSwitch';
+import { undoCloudDeliveryConfirmation, undoCloudItemPaymentVerification, reopenCloudOrder, saveShippingConfig, subscribeShippingConfig, holdCloudOrder, releaseCloudOrderHold, saveUpiSettings, uploadPaymentProof, cacheProducts, refreshProductsFresh, fetchCheckoutQrFresh, resetAiMemory, submitRefundDetails, attachCloudCourierBill, checkDeliveryPincode, createCloudOrder, confirmCloudOrderDelivery, deleteCloudDeliveryAddress, deleteEnquiry, deleteFeedback, deleteProduct, isAuthorizedHost, isConfiguredDeveloper, isConfiguredOwner, markCloudOrderNotAccepted, markCloudOrderDelivered, publishProduct, saveCloudDeliveryAddress, saveAiMemory, saveCategories, saveCloudParcelDetails, saveContactSettings, saveOrderMessage, setEnquiryStatus, setFeedbackStatus, subscribeAiMemory, subscribeCategories, subscribeContactSettings, subscribeFeedback, subscribeCheckoutQr, subscribeEnquiries, subscribeSavedAddresses, subscribeOrders, subscribeProducts, submitCloudOrderForDispatch, submitCloudCourierPayment, submitEnquiry, submitFeedback, updateOrderDelivery, updateProduct, uploadCheckoutQr, uploadProductMedia, verifyCloudPayment } from './domain/firestoreStore';
 import { INITIAL_CATALOG, LOGO_URL, DEFAULT_CATEGORIES, NEW_CATEGORY_VALUE, unitPrice, effectiveStatus, isPurchasable, maxOrderable, linkButtonStyle, STATUS_LABELS, STATUS_COLORS, mediaButtonStyle, whatsAppLink, type HostOrderTab, type HostTab, type SortKey, type CartLine } from './app/shared';
 import { WhatsAppIcon, GoogleSignInButton } from './components/common/icons';
 import ProductManagerRow from './components/host/ProductManagerRow';
@@ -153,7 +155,7 @@ export default function App() {
   const [kuchuChoice, setKuchuChoice] = useState<Record<string, string>>({});
   const [colorSuggestions, setColorSuggestions] = useState<PaletteColor[]>([]);
   const [lastPublished, setLastPublished] = useState<Product | null>(null);
-  const [newProduct, setNewProduct] = useState({ name: '', category: 'Sarees', price: '', offerPrice: '', quantity: '1', description: '', image: '', categoryCode: '', patternCode: '', color: '', size: '', kuchuCode: '', itemCode: '', compatibleKuchuIds: [] as string[] });
+  const [newProduct, setNewProduct] = useState({ name: '', category: 'Sarees', price: '', offerPrice: '', quantity: '1', description: '', details: '', image: '', categoryCode: '', patternCode: '', color: '', size: '', kuchuCode: '', itemCode: '', compatibleKuchuIds: [] as string[] });
   const [productMediaFiles, setProductMediaFiles] = useState<File[]>([]);
   const [paymentQrUrl, setPaymentQrUrl] = useState('');
   const [paymentQrFile, setPaymentQrFile] = useState<File | null>(null);
@@ -854,6 +856,7 @@ export default function App() {
         quantity: quantityValue,
         createdAt: new Date().toISOString(),
         description: newProduct.description || 'Exclusive boutique craftsmanship.',
+        ...(newProduct.details.trim() ? { details: newProduct.details.trim() } : {}),
         image: coverImage,
         media,
         itemCode,
@@ -871,7 +874,7 @@ export default function App() {
       } else {
         setProducts([addedProduct, ...products]);
       }
-      setNewProduct({ name: '', category: 'Sarees', price: '', offerPrice: '', quantity: '1', description: '', image: '', categoryCode: '', patternCode: '', color: '', size: '', kuchuCode: '', itemCode: '', compatibleKuchuIds: [] as string[] });
+      setNewProduct({ name: '', category: 'Sarees', price: '', offerPrice: '', quantity: '1', description: '', details: '', image: '', categoryCode: '', patternCode: '', color: '', size: '', kuchuCode: '', itemCode: '', compatibleKuchuIds: [] as string[] });
       setProductMediaFiles([]);
       setColorSuggestions([]);
       setLastPublished(addedProduct);
@@ -922,7 +925,7 @@ export default function App() {
   // Host Action: Edit or remove a published product
   const handleUpdateProduct = async (
     productId: string,
-    changes: { name: string; category: string; price: number; offerPrice?: number; quantity: number; status: ProductStatus; itemCode?: string; color?: string; colorCode?: string; size?: string; categoryCode?: string; patternCode?: string; compatibleKuchuIds?: string[] },
+    changes: { details?: string; name: string; category: string; price: number; offerPrice?: number; quantity: number; status: ProductStatus; itemCode?: string; color?: string; colorCode?: string; size?: string; categoryCode?: string; patternCode?: string; compatibleKuchuIds?: string[] },
   ) => {
     try {
       if (firebaseConfigured) {
@@ -1216,7 +1219,7 @@ export default function App() {
     }
   };
 
-  const handleUpdateKuchu = async (id: string, changes: { name: string; price: number; active: boolean }) => {
+  const handleUpdateKuchu = async (id: string, changes: { details?: string; name: string; price: number; active: boolean }) => {
     if (firebaseConfigured) {
       await withTimeout(updateKuchu(id, changes), 30000, 'Saving is taking too long. Check your internet connection and try again.');
       audit('KUCHU_UPDATED', 'kuchu', id, `Kuchu ${changes.name}: ₹${changes.price}, ${changes.active ? 'visible' : 'hidden'}`);
@@ -1536,6 +1539,28 @@ export default function App() {
   };
 
   // Cart Management
+  // Keep the bag across page reloads. Only ids and quantities are saved; prices always come from the live catalogue.
+  const cartRestored = useRef(false);
+  useEffect(() => {
+    if (cartRestored.current || products.length === 0) return;
+    cartRestored.current = true;
+    try {
+      const saved = JSON.parse(window.localStorage.getItem('mala-royale:bag') || '[]') as Array<{ id: string; q: number; k?: string }>;
+      const lines = saved.flatMap(entry => {
+        const product = products.find(item => item.id === entry.id);
+        if (!product || !isPurchasable(product)) return [];
+        const kuchu = entry.k ? kuchuList.find(item => item.id === entry.k && item.active) : undefined;
+        const quantity = Math.min(Math.max(1, Math.floor(Number(entry.q) || 1)), maxOrderable(product));
+        return [{ product, quantity, ...(kuchu ? { kuchu } : {}) } as CartLine];
+      });
+      if (lines.length) setCart(current => current.length ? current : lines);
+    } catch { /* unreadable saved bag: start empty */ }
+  }, [products, kuchuList]);
+  useEffect(() => {
+    if (!cartRestored.current) return;
+    try { window.localStorage.setItem('mala-royale:bag', JSON.stringify(cartLines.map(line => ({ id: line.product.id, q: line.quantity, ...(line.kuchu ? { k: line.kuchu.id } : {}) })))); } catch { /* storage blocked */ }
+  }, [cartLines]);
+
   type KuchuSelection = { kuchu?: KuchuDesign };
   const addToCart = (product: Product, selection?: KuchuSelection) => isPurchasable(product) && setCart(current => {
     const candidate: CartLine = { product, quantity: 1, ...(selection?.kuchu ? { kuchu: selection.kuchu } : {}) };
@@ -1800,6 +1825,37 @@ export default function App() {
     }
   };
 
+  const handleToggleDelivery = async (order: Order, on: boolean) => {
+    if (on) { await handleConfirmDelivery(order); return; }
+    if (!(await askAccept(`Undo the address confirmation for ${order.orderId}?`, 'The order goes back to waiting for address confirmation.', 'Undo'))) return;
+    try {
+      if (!firebaseConfigured) throw new Error('Undo is available only with the live database.');
+      await undoCloudDeliveryConfirmation(order.orderId);
+      audit('ADDRESS_UNDONE', 'order', order.orderId, 'Undid address confirmation');
+    } catch (error) { setSyncError(error instanceof Error ? error.message : 'Could not undo.'); }
+  };
+
+  const handleToggleItemPayment = async (order: Order, on: boolean) => {
+    if (on) { await handleVerifyPayment(order.orderId, 'ITEM'); return; }
+    if (!(await askAccept(`Undo the payment confirmation for ${order.orderId}?`, 'Use this if you confirmed by mistake. Stock stays blocked for this order.', 'Undo'))) return;
+    try {
+      if (!firebaseConfigured) throw new Error('Undo is available only with the live database.');
+      await undoCloudItemPaymentVerification(order.orderId);
+      audit('ITEM_PAYMENT_UNDONE', 'order', order.orderId, 'Undid item payment confirmation');
+    } catch (error) { setSyncError(error instanceof Error ? error.message : 'Could not undo.'); }
+  };
+
+  const handleReopenOrder = async (orderId: string) => {
+    try {
+      if (!firebaseConfigured) throw new Error('Undo is available only with the live database.');
+      await reopenCloudOrder(orderId);
+      audit('ORDER_REOPENED', 'order', orderId, 'Reopened a rejected order');
+    } catch (error) {
+      setSyncError(error instanceof Error ? error.message : 'Could not reopen the order.');
+      throw error;
+    }
+  };
+
   const handleVerifyPayment = async (orderId: string, kind: 'ITEM' | 'COURIER') => {
     const paymentKindLabel = kind === 'ITEM' ? 'item payment' : 'courier payment';
     const target = activeOrders.find(item => item.orderId === orderId);
@@ -2021,6 +2077,7 @@ export default function App() {
   const scrollToCatalog = () => window.setTimeout(() => document.getElementById('mr-catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
 
   const hasKuchu = (product: Product) => (product.compatibleKuchuIds || []).some(id => kuchuList.some(item => item.id === id && item.active));
+  const kuchuCount = products.filter(hasKuchu).length;
   const showKuchuSarees = () => { setCustomerTab('SHOP'); setKuchuOnly(true); setKuchuInfoOpen(true); scrollToCatalog(); };
 
   const filteredProducts = (() => {
@@ -2056,11 +2113,14 @@ export default function App() {
 
   // Products of the same design in different colours are shown as one listing with colour choices.
   const [variantChoice, setVariantChoice] = useState<Record<string, string>>({});
-  const groupedProducts = groupVariants(filteredProducts).map(group => {
+  const [shownCount, setShownCount] = useState(24);
+  const allGroups = groupVariants(filteredProducts).map(group => {
     const chosen = group.variants.find(variant => variant.id === variantChoice[group.key]) || (colorFilter ? group.variants.find(variant => variant.color === colorFilter) : undefined);
     const shown = chosen || group.variants.find(isPurchasable) || group.variants[0];
     return { key: group.key, variants: group.variants, product: shown };
   });
+  const groupedProducts = allGroups.slice(0, shownCount);
+  useEffect(() => { setShownCount(24); }, [searchText, categoryFilter, colorFilter, sortBy, kuchuOnly, wishOnly, onlyInStock]);
 
   const viewProduct = viewProductId ? products.find(product => product.id === viewProductId) : undefined;
   const viewVariants = viewProduct ? (viewProduct.designKey ? products.filter(product => product.designKey === viewProduct.designKey) : [viewProduct]) : [];
@@ -2172,13 +2232,8 @@ export default function App() {
         tr={tr}
       />
       {!isStaff && customerTab === 'SHOP' && <OfferBanner rules={discountRules} products={products} context={browsingContext} activeCategory={categoryFilter} cartCount={cartCount} onAction={handleOfferAction} onShop={scrollToCatalog} tr={tr} />}
-      {!isStaff && customerTab === 'SHOP' && <HeroBanner tr={tr} onShop={scrollToCatalog} />}
-      {!isStaff && customerTab === 'SHOP' && (
-        <div className="mr-kuchu-strip">
-          <span>🧵 {tr('Kuchu (tassel work) is available for certain sarees.')}</span>
-          <button type="button" className="mr-chip" onClick={showKuchuSarees}>{tr('View them')}</button>
-        </div>
-      )}
+      {!isStaff && customerTab === 'SHOP' && <HeroBanner tr={tr} onShop={scrollToCatalog} onKuchu={showKuchuSarees} />}
+      {!isStaff && customerTab === 'SHOP' && <TrustRow tr={tr} />}
       {kuchuInfoOpen && (
         <div className="mr-co-back mr-kuchu-back" role="dialog" aria-modal="true" aria-label={tr('Kuchu policy')} onClick={() => setKuchuInfoOpen(false)}>
           <div className="mr-co mr-kuchu-box" onClick={event => event.stopPropagation()}>
@@ -2310,7 +2365,7 @@ export default function App() {
               {lastPublished && (
                 <div role="status" style={{ marginBottom: '0.8rem', padding: '0.6rem 0.8rem', background: '#e8f5e9', border: '1px solid #a5d6a7', borderRadius: '8px', display: 'flex', flexWrap: 'wrap', gap: '0.6rem', alignItems: 'center' }}>
                   <span>Published <code>{lastPublished.itemCode}</code>{lastPublished.color ? ` (${lastPublished.color})` : ''}.</span>
-                  <button type="button" onClick={() => { setNewProduct({ name: lastPublished.name, category: lastPublished.category, price: String(lastPublished.price), offerPrice: lastPublished.offerPrice ? String(lastPublished.offerPrice) : '', quantity: '1', description: lastPublished.description, image: '', categoryCode: lastPublished.categoryCode || '', patternCode: lastPublished.patternCode || '', color: '', size: lastPublished.size || '', kuchuCode: lastPublished.kuchuCode || '', itemCode: '', compatibleKuchuIds: lastPublished.compatibleKuchuIds || [] }); setLastPublished(null); }} style={{ cursor: 'pointer', fontWeight: 'bold' }}>Add another colour of this design</button>
+                  <button type="button" onClick={() => { setNewProduct({ name: lastPublished.name, category: lastPublished.category, price: String(lastPublished.price), offerPrice: lastPublished.offerPrice ? String(lastPublished.offerPrice) : '', quantity: '1', description: lastPublished.description, details: lastPublished.details || '', image: '', categoryCode: lastPublished.categoryCode || '', patternCode: lastPublished.patternCode || '', color: '', size: lastPublished.size || '', kuchuCode: lastPublished.kuchuCode || '', itemCode: '', compatibleKuchuIds: lastPublished.compatibleKuchuIds || [] }); setLastPublished(null); }} style={{ cursor: 'pointer', fontWeight: 'bold' }}>Add another colour of this design</button>
                   <button type="button" onClick={() => setLastPublished(null)} style={{ cursor: 'pointer' }}>Dismiss</button>
                 </div>
               )}
@@ -2417,6 +2472,7 @@ export default function App() {
                     ))}
                   </div>
                 )}
+                <textarea placeholder={'More details, one per line (Fabric: Silk, Saree length: 5.5 m, Blouse: ..., Wash care: ...)'} value={newProduct.details} onChange={e => setNewProduct({ ...newProduct, details: e.target.value })} rows={3} maxLength={600} style={{ padding: '0.5rem' }} />
                 <textarea placeholder="Product Description" value={newProduct.description} onChange={e => setNewProduct({ ...newProduct, description: e.target.value })} style={{ padding: '0.6rem', gridColumn: '1 / -1' }} />
                 {firebaseConfigured && (
                   <div style={{ gridColumn: '1 / -1', display: 'flex', flexWrap: 'wrap', gap: '0.6rem', alignItems: 'center' }}>
@@ -2596,7 +2652,7 @@ export default function App() {
               const open = Boolean(expandedOrders[ord.orderId]);
               return (
                 <article key={ord.orderId} className={`mr-order-row${open ? ' is-open' : ''}`} style={{ border: '1px solid #ddd', padding: '0.8rem 1rem', borderRadius: '8px', marginBottom: '0.7rem', background: '#fff' }}>
-                  <div className="mr-quick" role="tooltip">
+                  <div className="mr-order-peek" role="tooltip">
                     <strong>{ord.address.fullName}</strong> · {ord.address.phone}<br />
                     {ord.items.filter(item => !isLineRejected(item)).map(item => `${item.name}${item.color ? ` (${item.color})` : ''} × ${item.quantity}`).join(', ')}<br />
                     {getOrderStatus(ord)}{ord.itemPayment?.utr ? ` · UTR ${ord.itemPayment.utr}` : ''}<br />
@@ -2629,6 +2685,7 @@ export default function App() {
                     Customer: {ord.address.fullName} ({ord.address.phone}){' '}
                     <a href={whatsAppLink(ord.address.phone, `Hello ${ord.address.fullName}, thank you for your order ${ord.orderId} at Mala Royale. We have received it and will update you shortly.`)} target="_blank" rel="noreferrer" style={{ marginLeft: '0.4rem', color: '#128c7e', fontWeight: 'bold' }}>WhatsApp customer</a>
                   </p>
+                  {orderPriceProblems(ord, products).length > 0 && <div role="alert" className="mr-note mr-note-warn"><strong>Check before confirming:</strong> {orderPriceProblems(ord, products).join(' ')}</div>}
                   <OrderLines items={ord.items} onRejectItem={hostOrderTab === 'ACTIVE' && activeLines(ord).length > 1 ? index => void handleRejectItem(ord, index) : undefined} />
                   <p style={{ margin: '0.4rem 0', fontWeight: 'bold' }}>
                     Items total: ₹{acceptedTotal(ord)}{ord.discount && <span style={{ color: '#1b7a3a', fontWeight: 400 }}> (offer {ord.discount.name}: −₹{ord.discount.amount} from ₹{ord.subtotal})</span>}
@@ -2641,21 +2698,18 @@ export default function App() {
                       {[ord.address.houseNameOrNumber, ord.address.street1, ord.address.street2, ord.address.landmark1, ord.address.landmark2, ord.address.city, ord.address.taluk, ord.address.district, ord.address.state, ord.address.pincode, ord.address.country].filter(Boolean).join(', ') || ord.address.street}
                     </p>
                     {ord.address.pincodeCheck && <p style={{ margin: '0.25rem 0', fontSize: '0.85rem' }}>{ord.address.pincodeCheck.provider}: {ord.address.pincodeCheck.message}</p>}
-                    {ord.deliveryConfirmed ? (
-                      <p role="status" style={{ color: '#1b5e20', margin: '0.35rem 0 0' }}>
-                        Deliverable confirmed by {ord.deliveryConfirmedBy} · {ord.deliveryConfirmedAt ? new Date(ord.deliveryConfirmedAt).toLocaleString() : ''}
-                      </p>
-                    ) : (
-                      <button type="button" disabled={!ord.address.pincodeCheck || ['NOT_FOUND', 'NOT_SERVICEABLE'].includes(ord.address.pincodeCheck.status)} onClick={() => void handleConfirmDelivery(ord)} style={{ marginTop: '0.35rem', padding: '0.5rem 0.75rem' }}>
-                        Confirm address is deliverable
-                      </button>
-                    )}
+                    <ToggleSwitch
+                      checked={Boolean(ord.deliveryConfirmed)}
+                      label={ord.deliveryConfirmed ? `Address accepted by ${ord.deliveryConfirmedBy || 'host'}${ord.deliveryConfirmedAt ? ` · ${new Date(ord.deliveryConfirmedAt).toLocaleString()}` : ''}` : 'Accept address as deliverable'}
+                      disabled={!ord.deliveryConfirmed && (!ord.address.pincodeCheck || ['NOT_FOUND', 'NOT_SERVICEABLE'].includes(ord.address.pincodeCheck.status))}
+                      onChange={next => handleToggleDelivery(ord, next)}
+                    />
                   </div>
                   <h4 className="mr-host-step">3. Payment</h4>
                   {ord.itemPayment && (
                     <div style={{ fontSize: '0.9rem', marginTop: '0.5rem' }}>
                       Item payment: {ord.itemPayment.verified ? 'Confirmed' : 'Awaiting confirmation'}{ord.itemPayment.utr ? <> · UTR <code>{ord.itemPayment.utr}</code></> : null}<ProofCheckBadges check={ord.itemPayment.proofCheck} expectedAmount={ord.itemTotal} />
-                      {!ord.itemPayment.verified && <button type="button" disabled={!ord.deliveryConfirmed} onClick={() => void handleVerifyPayment(ord.orderId, 'ITEM')} style={{ marginLeft: '0.5rem' }}>{t.verifyPayment}</button>}
+                      <div><ToggleSwitch checked={Boolean(ord.itemPayment.verified)} label={ord.itemPayment.verified ? 'Payment confirmed' : 'Confirm payment received in bank'} disabled={!ord.itemPayment.verified && !ord.deliveryConfirmed} onChange={next => handleToggleItemPayment(ord, next)} /></div>
                       <div style={{ marginTop: '0.4rem' }}><PaymentProofView url={ord.itemPayment.screenshotUrl} /></div>
                     </div>
                   )}
@@ -2701,7 +2755,7 @@ export default function App() {
                     {hostOrderTab === 'DISPATCHED' && <button type="button" onClick={() => void handleDelivered(ord.orderId)} style={{ backgroundColor: '#2e7d32', color: '#fff', border: 'none', padding: '0.45rem 0.8rem', borderRadius: '4px', cursor: 'pointer' }}>Mark delivered</button>}
                     {hostOrderTab === 'HISTORY' && <button type="button" onClick={() => void handleDeleteOrderRow(ord)} style={{ backgroundColor: '#fff', color: '#c62828', border: '1px solid #c62828', padding: '0.45rem 0.8rem', borderRadius: '4px', cursor: 'pointer' }}>Delete row</button>}
                   </div>
-                  <Suspense fallback={<LazyFallback />}><HostOrderActions key={`${ord.orderId}-${ord.hostMessageAt || 'new'}`} order={ord} canReject={hostOrderTab === 'ACTIVE'} onReject={handleRejectOrder} onHold={handleHoldOrder} onRelease={handleReleaseOrder} onSaveMessage={handleSaveOrderMessage} /></Suspense>
+                  <Suspense fallback={<LazyFallback />}><HostOrderActions key={`${ord.orderId}-${ord.hostMessageAt || 'new'}`} order={ord} canReject={hostOrderTab === 'ACTIVE'} onReject={handleRejectOrder} onReopen={handleReopenOrder} onHold={handleHoldOrder} onRelease={handleReleaseOrder} onSaveMessage={handleSaveOrderMessage} /></Suspense>
                   </div>
                   )}
                 </article>
@@ -2754,7 +2808,7 @@ export default function App() {
 
             {customerTab === 'SHOP' && (
               <>
-            {categoryTiles.length >= 2 && <CategoryTiles tiles={categoryTiles} active={categoryFilter} onSelect={name => { withViewTransition(() => setCategoryFilter(categoryFilter === name ? 'All' : name)); scrollToCatalog(); }} tr={tr} />}
+            {(categoryTiles.length >= 2 || kuchuCount > 0) && <CategoryTiles kuchu={{ count: kuchuCount, active: kuchuOnly, onOpen: () => { if (kuchuOnly) setKuchuOnly(false); else showKuchuSarees(); } }} tiles={categoryTiles} active={categoryFilter} onSelect={name => { withViewTransition(() => setCategoryFilter(categoryFilter === name ? 'All' : name)); scrollToCatalog(); }} tr={tr} />}
             <ColorRow colors={colorTiles} active={colorFilter} onSelect={name => { withViewTransition(() => setColorFilter(name)); if (name) scrollToCatalog(); }} tr={tr} />
             {!searchText && !wishOnly && <ProductRail title={tr('Popular right now')} products={popularProducts} onOpen={id => setViewProductId(id)} />}
             {!searchText && !wishOnly && <ProductRail title={tr('Recently viewed')} products={recentProducts} onOpen={id => setViewProductId(id)} />}
@@ -2884,6 +2938,11 @@ export default function App() {
                 </div>
               ))}
             </div>
+            {allGroups.length > shownCount && (
+              <div style={{ textAlign: 'center', margin: '1.2rem 0' }}>
+                <button type="button" className="mr-btn" onClick={() => setShownCount(count => count + 24)}>{tr('Show more')} ({allGroups.length - shownCount} {tr('more')})</button>
+              </div>
+            )}
 
             <HowItWorks />
 

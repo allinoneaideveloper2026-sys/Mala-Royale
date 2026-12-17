@@ -153,7 +153,7 @@ export async function publishKuchu(kuchu: KuchuDesign): Promise<void> {
   });
 }
 
-export async function updateKuchu(id: string, changes: { name: string; price: number; active: boolean }): Promise<void> {
+export async function updateKuchu(id: string, changes: { details?: string; name: string; price: number; active: boolean }): Promise<void> {
   const db = requireFirestore();
   await updateDoc(doc(db, 'kuchu', id), { name: changes.name, price: changes.price, active: changes.active });
 }
@@ -182,7 +182,7 @@ export async function publishProduct(product: Product): Promise<void> {
 
 export async function updateProduct(
   productId: string,
-  changes: { name: string; category: string; price: number; offerPrice?: number; quantity: number; status: ProductStatus; itemCode?: string; color?: string; colorCode?: string; size?: string; categoryCode?: string; patternCode?: string; compatibleKuchuIds?: string[] },
+  changes: { details?: string; name: string; category: string; price: number; offerPrice?: number; quantity: number; status: ProductStatus; itemCode?: string; color?: string; colorCode?: string; size?: string; categoryCode?: string; patternCode?: string; compatibleKuchuIds?: string[] },
 ): Promise<void> {
   const db = requireFirestore();
   const designKey = designKeyFor(changes.categoryCode || '', changes.patternCode || '');
@@ -192,6 +192,7 @@ export async function updateProduct(
       patternCode: changes.patternCode ? changes.patternCode : deleteField(),
       designKey: designKey ? designKey : deleteField(),
     } : {}),
+    ...(changes.details !== undefined ? { details: changes.details ? changes.details : deleteField() } : {}),
     ...(changes.compatibleKuchuIds !== undefined ? { compatibleKuchuIds: changes.compatibleKuchuIds } : {}),
     ...(changes.itemCode ? { itemCode: changes.itemCode } : {}),
     ...(changes.color !== undefined ? { color: changes.color, colorCode: changes.colorCode || '' } : {}),
@@ -1238,4 +1239,61 @@ export async function setFeedbackStatus(feedbackId: string, status: 'NEW' | 'REV
 export async function deleteFeedback(feedbackId: string): Promise<void> {
   const db = requireFirestore();
   await deleteDoc(doc(db, 'feedback', feedbackId));
+}
+
+// Undo helpers for the host. Each one checks that nothing later depends on the step being undone.
+export async function undoCloudDeliveryConfirmation(orderId: string): Promise<void> {
+  const db = requireFirestore();
+  const orderRef = doc(db, 'orders', orderId);
+  await runTransaction(db, async transaction => {
+    const snapshot = await transaction.get(orderRef);
+    if (!snapshot.exists()) throw new Error('Order not found.');
+    const order = snapshot.data() as Order;
+    if (order.itemPayment?.verified) throw new Error('Switch off the payment confirmation first.');
+    if (['NOT_ACCEPTED', 'CANCELLED', 'DELIVERED', 'SUBMITTED_FOR_DISPATCH'].includes(order.stage)) throw new Error('This order has moved on and cannot be changed.');
+    transaction.update(orderRef, { deliveryConfirmed: false, deliveryConfirmedAt: deleteField(), deliveryConfirmedBy: deleteField(), updatedAt: new Date().toISOString() });
+  });
+}
+
+export async function undoCloudItemPaymentVerification(orderId: string): Promise<void> {
+  const db = requireFirestore();
+  const orderRef = doc(db, 'orders', orderId);
+  await runTransaction(db, async transaction => {
+    const snapshot = await transaction.get(orderRef);
+    if (!snapshot.exists()) throw new Error('Order not found.');
+    const order = snapshot.data() as Order;
+    if (!order.itemPayment?.verified) return;
+    if (order.stage !== 'ITEM_PAYMENT_VERIFIED') throw new Error('This order has moved past payment confirmation, so it cannot be undone here.');
+    if (!order.stockReserved) throw new Error('This older order reduced stock when the payment was confirmed, so it cannot be undone here.');
+    transaction.update(orderRef, { 'itemPayment.verified': false, stage: 'ORDER_RECEIVED', updatedAt: new Date().toISOString() });
+  });
+}
+
+// Brings a rejected order back and blocks its stock again. Fails if the stock has since been sold.
+export async function reopenCloudOrder(orderId: string): Promise<void> {
+  const db = requireFirestore();
+  const orderRef = doc(db, 'orders', orderId);
+  await runTransaction(db, async transaction => {
+    const snapshot = await transaction.get(orderRef);
+    if (!snapshot.exists()) throw new Error('Order not found.');
+    const order = snapshot.data() as Order;
+    if (order.stage !== 'NOT_ACCEPTED') return;
+    const updates: Array<{ ref: DocumentReference; quantity: number }> = [];
+    if (order.stockReserved || order.itemPayment?.verified) {
+      const entries = activeQuantityByProduct(order);
+      const productSnapshots = await Promise.all(entries.map(([productId]) => transaction.get(doc(db, 'products', productId))));
+      productSnapshots.forEach((productSnapshot, index) => {
+        if (!productSnapshot.exists()) return;
+        const product = productSnapshot.data() as Product;
+        if (typeof product.quantity !== 'number') return;
+        if (product.quantity < entries[index][1]) throw new Error(`Cannot reopen: only ${product.quantity} of "${product.name}" left in stock.`);
+        updates.push({ ref: productSnapshot.ref, quantity: product.quantity - entries[index][1] });
+      });
+    }
+    transaction.update(orderRef, {
+      stage: order.itemPayment?.verified ? 'ITEM_PAYMENT_VERIFIED' : 'ORDER_RECEIVED',
+      rejectionReason: deleteField(), rejectionNote: deleteField(), updatedAt: new Date().toISOString(),
+    });
+    updates.forEach(update => transaction.update(update.ref, { quantity: update.quantity }));
+  });
 }

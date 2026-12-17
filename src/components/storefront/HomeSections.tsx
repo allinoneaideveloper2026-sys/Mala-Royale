@@ -1,13 +1,14 @@
 import React from 'react';
 
 /** Full-width banner with the brand artwork and two shortcuts. */
-export function HeroBanner({ onShop, tr }: { onShop: () => void; tr: (text: string) => string }) {
+export function HeroBanner({ onShop, onKuchu, tr }: { onShop: () => void; onKuchu?: () => void; tr: (text: string) => string }) {
   return (
     <section className="mr-hero" aria-label="Mala Royale">
       <h1 className="mr-sr-only">Mala Royale - Where Tradition Meets Royalty</h1>
       <img src="./brand/hero-banner.webp" alt="" width="1254" height="578" fetchPriority="high" />
       <div className="mr-hero-cta">
         <button type="button" className="mr-btn mr-btn-gold" onClick={onShop}>{tr('Shop Sarees')}</button>
+        {onKuchu && <button type="button" className="mr-btn mr-btn-ghost" onClick={onKuchu}>{tr('Sarees with Kuchu')}</button>}
       </div>
     </section>
   );
@@ -22,8 +23,8 @@ export interface CategoryTile {
 const iconFor = (name: string) => (/kuchu/i.test(name) ? './brand/icon-kuchu.png' : /saree/i.test(name) ? './brand/icon-sarees.png' : './brand/icon-collections.png');
 
 /** Round category tiles with the first product photo of each category (Nykaa-style browsing row). */
-export function CategoryTiles({ tiles, active, onSelect, tr }: { tiles: CategoryTile[]; active: string; onSelect: (name: string) => void; tr: (text: string) => string }) {
-  if (tiles.length === 0) return null;
+export function CategoryTiles({ tiles, active, onSelect, tr, kuchu }: { tiles: CategoryTile[]; active: string; onSelect: (name: string) => void; tr: (text: string) => string; kuchu?: { count: number; active: boolean; onOpen: () => void } }) {
+  if (tiles.length === 0 && !(kuchu && kuchu.count > 0)) return null;
   return (
     <section className="mr-wrap" aria-label={tr('Shop by category')}>
       <div className="mr-row-title"><h2>{tr('Shop by category')}</h2></div>
@@ -40,7 +41,35 @@ export function CategoryTiles({ tiles, active, onSelect, tr }: { tiles: Category
             <div className="mr-tile-label">{tr(tile.name)} <span style={{ color: '#888', fontWeight: 400 }}>({tile.count})</span></div>
           </button>
         ))}
+        {kuchu && kuchu.count > 0 && (
+          <button type="button" className="mr-tile mr-tile-kuchu" aria-pressed={kuchu.active} onClick={kuchu.onOpen}>
+            <div className="mr-tile-img"><span><img className="mr-tile-icon" src="./brand/icon-kuchu.png" alt="" loading="lazy" /></span></div>
+            <div className="mr-tile-label">{tr('Kuchu available')} <span style={{ color: '#888', fontWeight: 400 }}>({kuchu.count})</span></div>
+            <div className="mr-tile-note">{tr('Tassel work for certain sarees')}</div>
+          </button>
+        )}
       </div>
+    </section>
+  );
+}
+
+const TRUST = [
+  { icon: '🧵', title: 'Handcrafted sarees', text: 'Chosen for quality and craftsmanship' },
+  { icon: '✨', title: 'Kuchu tassel work', text: 'Available for certain sarees' },
+  { icon: '🚚', title: 'Delivery across India', text: 'India Post, DTDC and Blue Dart' },
+  { icon: '🔒', title: 'Secure UPI payment', text: 'Pay by UPI and upload your receipt' },
+];
+
+export function TrustRow({ tr }: { tr: (text: string) => string }) {
+  return (
+    <section className="mr-wrap mr-trust" aria-label={tr('Why Mala Royale')}>
+      {TRUST.map(item => (
+        <div key={item.title} className="mr-trust-card">
+          <span className="mr-trust-icon" aria-hidden="true">{item.icon}</span>
+          <strong>{tr(item.title)}</strong>
+          <span>{tr(item.text)}</span>
+        </div>
+      ))}
     </section>
   );
 }

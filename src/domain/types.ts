@@ -97,6 +97,8 @@ export interface Product {
   compatibleKuchuIds?: string[];
   /** Thread colours the customer can choose from with a Kuchu, based on the saree's colour combination. */
   threadColors?: string[];
+  /** Extra facts shown on the product page, one per line (for example "Fabric: Silk"). */
+  details?: string;
 }
 
 export interface KuchuDesign {

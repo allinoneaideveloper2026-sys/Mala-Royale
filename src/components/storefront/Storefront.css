@@ -146,7 +146,7 @@
 
 .mr-order-row { position: relative; transition: box-shadow 0.25s ease, transform 0.25s ease; }
 .mr-order-row:hover { box-shadow: 0 8px 22px rgba(11, 20, 40, 0.12); }
-.mr-quick {
+.mr-order-peek {
   position: absolute;
   z-index: 20;
   top: calc(100% - 6px);
@@ -154,8 +154,9 @@
   width: min(380px, calc(100% - 28px));
   padding: 0.7rem 0.9rem;
   border-radius: 12px;
-  background: rgba(36, 8, 20, 0.95);
-  color: #fff;
+  background: #101D38;
+  color: #FAF5E9;
+  border: 1px solid #D9BD83;
   font-size: 0.82rem;
   line-height: 1.5;
   box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35);
@@ -165,8 +166,8 @@
   transition: opacity 0.2s ease 0.15s, transform 0.2s ease 0.15s, visibility 0s linear 0.35s;
   pointer-events: none;
 }
-.mr-order-row:hover .mr-quick { opacity: 1; visibility: visible; transform: none; transition-delay: 0.15s, 0.15s, 0s; }
-.mr-order-row.is-open .mr-quick { display: none; }
+.mr-order-row:hover .mr-order-peek { opacity: 1; visibility: visible; transform: none; transition-delay: 0.15s, 0.15s, 0s; }
+.mr-order-row.is-open .mr-order-peek { display: none; }
 
 .mr-switch { position: relative; display: inline-flex; align-items: center; gap: 0.6rem; cursor: pointer; font-size: 0.9rem; }
 .mr-switch input { position: absolute; opacity: 0; width: 0; height: 0; }

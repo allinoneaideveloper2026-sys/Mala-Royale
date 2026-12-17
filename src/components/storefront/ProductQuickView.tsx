@@ -144,6 +144,7 @@ export default function ProductQuickView({
             </div>
 
             <p style={{ color: '#444', lineHeight: 1.55, fontSize: '0.92rem' }}>{product.description}</p>
+            {product.details && <ul style={{ margin: '0.6rem 0', paddingLeft: '1.1rem', lineHeight: 1.6, color: '#333' }}>{product.details.split('\n').filter(row => row.trim()).map(row => <li key={row}>{row.trim()}</li>)}</ul>}
           </div>
         </div>
 

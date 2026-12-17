@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://mala-royale.allinoneaideveloper2026.workers.dev/sitemap.xml

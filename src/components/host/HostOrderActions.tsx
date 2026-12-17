@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { Order } from '../../domain/types';
 import '../storefront/Storefront.css';
+import ToggleSwitch from './ToggleSwitch';
 import ConfirmDialog, { type DialogReason } from './ConfirmDialog';
 import { customerUpdateText } from '../../app/orderMessages';
 import { whatsAppLink } from '../../app/shared';
@@ -14,6 +15,8 @@ export interface HostOrderActionsProps {
   onHold: (orderId: string, reason: string, note: string) => Promise<void>;
   onRelease: (orderId: string) => Promise<void>;
   onSaveMessage: (orderId: string, message: string) => Promise<void>;
+  /** Brings a rejected order back. */
+  onReopen?: (orderId: string) => Promise<void>;
 }
 
 const REFUND_LINE = 'Your refund will be processed within 2-3 working days.';
@@ -35,7 +38,7 @@ const REASONS: DialogReason[] = [
   { label: 'Other', note: '' },
 ];
 
-export default function HostOrderActions({ order, canReject, onReject, onHold, onRelease, onSaveMessage }: HostOrderActionsProps) {
+export default function HostOrderActions({ order, canReject, onReject, onHold, onRelease, onSaveMessage, onReopen }: HostOrderActionsProps) {
   const [message, setMessage] = useState(order.hostMessage ?? '');
   const [savingMessage, setSavingMessage] = useState(false);
   const [dialog, setDialog] = useState<'reject' | 'hold' | 'release' | null>(null);
@@ -95,11 +98,20 @@ export default function HostOrderActions({ order, canReject, onReject, onHold, o
 
       {canReject && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
-          {isHeld
-            ? <button type="button" onClick={() => setDialog('release')} style={buttonStyle('#2e7d32')}>Release hold</button>
-            : <button type="button" onClick={() => setDialog('hold')} style={buttonStyle('#b26a00')}>Put on hold</button>}
+          <ToggleSwitch checked={isHeld} label={isHeld ? 'On hold (switch off to release)' : 'Put on hold'} onChange={next => { setDialog(next ? 'hold' : 'release'); }} />
           <button type="button" onClick={() => setDialog('reject')} style={buttonStyle('#c62828')}>Reject order</button>
         </div>
+      )}
+
+      {order.stage === 'NOT_ACCEPTED' && onReopen && (
+        <ToggleSwitch
+          checked
+          label="Rejected (switch off to reopen this order)"
+          onChange={async () => {
+            if (!window.confirm(`Reopen order ${order.orderId}? Its stock will be blocked again.`)) return;
+            try { await onReopen(order.orderId); } catch (reopenError) { setError(reopenError instanceof Error ? reopenError.message : 'Could not reopen.'); }
+          }}
+        />
       )}
 
       {error && <p role="alert" style={{ margin: 0, color: '#b00020', fontSize: '0.85rem' }}>{error}</p>}

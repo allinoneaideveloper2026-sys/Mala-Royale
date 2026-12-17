@@ -17,7 +17,7 @@ export default function ProductManagerRow({
   /** Used to stop two products sharing one item ID. */
   allProducts?: Product[];
   kuchuList?: KuchuDesign[];
-  onSave: (productId: string, changes: { name: string; category: string; price: number; offerPrice?: number; quantity: number; status: ProductStatus; itemCode?: string; color?: string; colorCode?: string; size?: string; categoryCode?: string; patternCode?: string; compatibleKuchuIds?: string[] }) => Promise<void>;
+  onSave: (productId: string, changes: { details?: string; name: string; category: string; price: number; offerPrice?: number; quantity: number; status: ProductStatus; itemCode?: string; color?: string; colorCode?: string; size?: string; categoryCode?: string; patternCode?: string; compatibleKuchuIds?: string[] }) => Promise<void>;
   onDelete: (product: Product) => Promise<void>;
 }) {
   const [editing, setEditing] = useState(false);
@@ -33,6 +33,7 @@ export default function ProductManagerRow({
   const [categoryCode, setCategoryCode] = useState(product.categoryCode || '');
   const [patternCode, setPatternCode] = useState(product.patternCode || '');
   const [kuchuIds, setKuchuIds] = useState<string[]>(product.compatibleKuchuIds || []);
+  const [details, setDetails] = useState(product.details || '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const shownStatus = effectiveStatus(product);
@@ -87,7 +88,7 @@ export default function ProductManagerRow({
     setBusy(true);
     setError('');
     try {
-      await onSave(product.id, { name: name.trim(), category, price: nextPrice, offerPrice: nextOffer, quantity: nextQuantity, status, ...(nextCode ? { itemCode: nextCode } : {}), color: color.trim(), colorCode: color.trim() ? colorCodeFor(color) : '', size: size.trim(), categoryCode: categoryCode.trim().toUpperCase(), patternCode: patternCode.trim().toUpperCase(), compatibleKuchuIds: kuchuIds });
+      await onSave(product.id, { name: name.trim(), category, price: nextPrice, offerPrice: nextOffer, quantity: nextQuantity, status, ...(nextCode ? { itemCode: nextCode } : {}), color: color.trim(), colorCode: color.trim() ? colorCodeFor(color) : '', size: size.trim(), categoryCode: categoryCode.trim().toUpperCase(), patternCode: patternCode.trim().toUpperCase(), compatibleKuchuIds: kuchuIds, details: details.trim() });
       setEditing(false);
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'Could not save the changes.');
@@ -147,6 +148,7 @@ export default function ProductManagerRow({
           <datalist id="mr-color-names">{PALETTE.map(option => <option key={option.code} value={option.name} />)}</datalist>
           <input aria-label="Category code" placeholder="Category code (SILK)" value={categoryCode} onChange={event => setCategoryCode(event.target.value.toUpperCase())} maxLength={6} style={{ padding: '0.5rem' }} />
           <input aria-label="Pattern code" placeholder="Pattern code (ZRI)" value={patternCode} onChange={event => setPatternCode(event.target.value.toUpperCase())} maxLength={6} style={{ padding: '0.5rem' }} />
+          <textarea aria-label="More details" placeholder={'More details, one per line:\nFabric: Silk\nSaree length: 5.5 m\nBlouse: 0.8 m running blouse\nWash care: Dry clean only'} value={details} onChange={event => setDetails(event.target.value)} rows={4} maxLength={600} style={{ gridColumn: '1 / -1', padding: '0.5rem' }} />
           <input aria-label="Size" placeholder="Size (for example 6.3m)" value={size} onChange={event => setSize(event.target.value)} maxLength={20} style={{ padding: '0.5rem' }} />
           <select aria-label="Category" value={category} onChange={event => setCategory(event.target.value)} style={{ padding: '0.5rem' }}>
             {Array.from(new Set([...categories, product.category])).map(option => <option key={option} value={option}>{option}</option>)}
