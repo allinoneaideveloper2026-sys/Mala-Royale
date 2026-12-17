@@ -60,7 +60,7 @@ export default function DeliveryAddressFields({
           </label>
         ))}
       </div>
-      {lookupFailed && <p role="status" style={{ margin: 0, color: '#8a4b08', fontSize: '0.85rem' }}>{tr('We could not fill the State and Country from this pincode. Please type them yourself.')}</p>}
+      {lookupFailed && !address.state && <p role="status" style={{ margin: 0, color: '#8a4b08', fontSize: '0.85rem' }}>{tr('We could not fill the State and Country from this pincode. Please type them yourself.')}</p>}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', alignItems: 'center' }}>
         <button type="button" disabled={isCheckingPincode || address.pincode.length !== 6} onClick={onCheckPincode} style={{ padding: '0.55rem 0.8rem' }}>
           {isCheckingPincode ? tr('Checking pincode...') : tr('Check pincode online')}

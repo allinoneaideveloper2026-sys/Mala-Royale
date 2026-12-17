@@ -1,3 +1,4 @@
+import { stateFromPincode } from './pincodeState';
 import { PAID_HELP } from './paymentProof';
 import {
   collection,
@@ -964,7 +965,7 @@ export async function checkDeliveryPincode(pincode: string): Promise<PincodeChec
       taluk: office.Block,
     };
   } catch (error) {
-    return { status: 'UNAVAILABLE', provider: 'India Post postal lookup', message: 'Pincode lookup is not available right now. Please type your district and state yourself.', checkedAt };
+    return { status: 'UNAVAILABLE', provider: 'India Post postal lookup', message: 'The online lookup is not available right now. Please check the State and type your district.', checkedAt, state: stateFromPincode(normalizedPincode) };
   }
 }
 
