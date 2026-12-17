@@ -137,6 +137,7 @@ export interface PincodeCheck {
   provider: string;
   message: string;
   checkedAt: string;
+  city?: string;
   district?: string;
   state?: string;
   taluk?: string;

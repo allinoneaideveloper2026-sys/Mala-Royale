@@ -114,7 +114,7 @@ export default function CustomerProfileModal({
     setChecking(true);
     try {
       const result = await checkPincode(draft.pincode);
-      setDraft(current => ({ ...current, district: current.district || result.district || '', state: result.state || current.state, country: current.country || 'India', pincodeCheck: result }));
+      setDraft(current => ({ ...current, city: current.city || result.city || '', district: current.district || result.district || '', state: result.state || current.state, country: current.country || 'India', pincodeCheck: result }));
     } finally {
       setChecking(false);
     }

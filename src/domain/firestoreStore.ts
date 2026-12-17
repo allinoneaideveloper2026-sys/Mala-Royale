@@ -945,6 +945,22 @@ export async function checkDeliveryPincode(pincode: string): Promise<PincodeChec
     }
   }
 
+  // Our own copy of the pincode directory answers first; India Post is only asked if it has no entry.
+  try {
+    const zone = await fetch(`/pin/${normalizedPincode[0]}.json`);
+    const entry = (await zone.json() as Record<string, [string, string, string]>)[normalizedPincode];
+    if (entry) {
+      const [district, taluk, state] = entry;
+      return {
+        status: 'POSTAL_CODE_FOUND', provider: 'Pincode directory', checkedAt,
+        message: 'Area filled from the pincode. Please check it. The host will confirm courier delivery.',
+        district, taluk, city: taluk || district, state: state || stateFromPincode(normalizedPincode) || '',
+      };
+    }
+  } catch {
+    // Directory not available: try India Post below.
+  }
+
   try {
     let response = await fetch(`/api/pincode?code=${normalizedPincode}`).catch(() => null);
     if (!response?.ok) response = await fetch(`https://api.postalpincode.in/pincode/${normalizedPincode}`);
@@ -965,7 +981,7 @@ export async function checkDeliveryPincode(pincode: string): Promise<PincodeChec
       taluk: office.Block,
     };
   } catch (error) {
-    return { status: 'UNAVAILABLE', provider: 'India Post postal lookup', message: 'The online lookup is not available right now. Please check the State and type your district.', checkedAt, state: stateFromPincode(normalizedPincode) };
+    return { status: 'UNAVAILABLE', provider: 'India Post postal lookup', message: 'The online lookup is not available right now. Please check the State and type your district.', checkedAt, ...(stateFromPincode(normalizedPincode) ? { state: stateFromPincode(normalizedPincode) } : {}) };
   }
 }
 

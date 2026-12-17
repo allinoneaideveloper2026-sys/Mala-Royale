@@ -1927,6 +1927,7 @@ export default function App() {
       const result = await checkDeliveryPincode(address.pincode);
       setAddress(previous => ({
         ...previous,
+        city: previous.city || result.city || '',
         district: result.district || previous.district,
         taluk: result.taluk || previous.taluk,
         state: result.state || previous.state,
