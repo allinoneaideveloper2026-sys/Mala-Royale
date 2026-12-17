@@ -325,3 +325,8 @@ button, input, select, textarea { font-family: inherit; }
   @keyframes mr-fade { from { opacity: 0; } }
   @keyframes mr-pop { from { opacity: 0; transform: translateY(24px) scale(.97); } }
 }
+
+/* Smaller home banner: still the whole picture, never cropped. */
+.mr-hero img { max-width: min(720px, 100%); }
+.mr-hero-cta { padding: .5rem 1rem .8rem; }
+@media (max-width: 720px) { .mr-hero img { -webkit-mask-image: none; mask-image: none; } }
