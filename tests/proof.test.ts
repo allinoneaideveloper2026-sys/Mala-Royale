@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildVerdict, sanitizeReading } from '../src/domain/proofVerdict';
-import { classifyAmount, classifyPaymentTime, extractUtr, isPaymentExpired, payeeAppears, readPaymentTime } from '../src/domain/paymentProof';
+import { classifyAmount, classifyPaymentTime, extractUtr, payeeAppears, readPaymentTime } from '../src/domain/paymentProof';
 
 describe('payment screenshot reading', () => {
   it('reads amounts written with a currency prefix', () => {
@@ -24,11 +24,6 @@ describe('15 minute rule', () => {
     expect(check('15:15')).toBe('fresh');
     expect(check('15:14')).toBe('stale');
     expect(check(null)).toBe('unknown');
-  });
-  it('expires while the form is open', () => {
-    expect(isPaymentExpired(new Date(now - 10 * 60000).toISOString(), now)).toBe(false);
-    expect(isPaymentExpired(new Date(now - 17 * 60000).toISOString(), now)).toBe(true);
-    expect(isPaymentExpired(undefined, now)).toBe(true);
   });
 });
 

@@ -1,3 +1,4 @@
+import { allow } from './limits';
 // Cloudflare Worker: the "server side" of Mala Royale. It serves the website files and handles /api/* requests.
 // Secrets and keys live in Cloudflare settings (never in the website code). See DEPLOY_CLOUDFLARE.md.
 import { buildVerdict, parseModelJson, sanitizeReading } from '../src/domain/proofVerdict';
@@ -193,6 +194,19 @@ export default {
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
 
     if (url.pathname === '/api/health') return json({ ok: true });
+    if (url.pathname === '/api/pincode' && request.method === 'GET') {
+      const code = url.searchParams.get('code') || '';
+      if (!/^[1-9]\d{5}$/.test(code)) return json({ error: 'Invalid pincode' }, 400);
+      if (!allow(`pin:${request.headers.get('CF-Connecting-IP') || 'unknown'}`, 30, 60_000)) return json({ error: 'Too many lookups' }, 429);
+      try {
+        // Asked from our server, so the browser never has to reach India Post itself.
+        const upstream = await fetch(`https://api.postalpincode.in/pincode/${code}`, { signal: AbortSignal.timeout(8000), cf: { cacheTtlByStatus: { '200-299': 86400 } } } as RequestInit);
+        if (!upstream.ok) return json({ error: 'Postal service unavailable' }, 502);
+        return json(await upstream.json());
+      } catch {
+        return json({ error: 'Postal service unavailable' }, 502);
+      }
+    }
 
     // Public, read-only helpers for shoppers (no sign-in needed). They are rate-limited and fall back to normal search on the site.
     if (url.pathname === '/api/search' && request.method === 'POST') return handleSearch(request, env);

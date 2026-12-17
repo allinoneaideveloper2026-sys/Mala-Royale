@@ -116,9 +116,9 @@ export async function handleAssistant(request: Request, env: AssistantEnv): Prom
     let answer = '';
     let source: 'ai' | 'fallback' = 'fallback';
     try {
-      const result = await env.AI.run(chatModel(env), { messages: buildMessages(message, history, context, catalog.whatsapp), max_tokens: 300, temperature: 0.3 });
+      const result = await env.AI.run(chatModel(env), { messages: buildMessages(message, history, context, catalog.whatsapp), max_tokens: 700, temperature: 0.3 });
       const text = typeof result.response === 'string' ? result.response.trim() : '';
-      if (text) { answer = text.slice(0, 1200); source = 'ai'; }
+      if (text) { answer = text.slice(0, 2800); source = 'ai'; }
     } catch {
       // The model could not be reached: fall back to a plain answer built from what was found.
     }

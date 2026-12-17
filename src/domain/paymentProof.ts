@@ -163,14 +163,6 @@ export function classifyPaymentTime(paid: { date: Date; hasTime: boolean } | nul
 
 export const PAID_HELP = 'Already paid? Do not pay again. Use "Report a problem" at the bottom of the page and send your amount, UTR and phone number.';
 
-export const EXPIRED_MESSAGE = `Your payment is now more than ${PAYMENT_FRESH_MINUTES} minutes old, so the order cannot be placed online. ${PAID_HELP}`;
-
-/** Checked again when the order is submitted, because time passes while the form is open. */
-export function isPaymentExpired(paidAtIso: string | undefined, nowMs: number = Date.now()): boolean {
-  const paidMs = Date.parse(paidAtIso || '');
-  return !Number.isFinite(paidMs) || nowMs - paidMs > (PAYMENT_FRESH_MINUTES + 1) * 60000;
-}
-
 export interface Shop { upiId: string; payeeName: string }
 
 /** Does the screenshot show the shop as the receiver, by UPI ID or by name? */

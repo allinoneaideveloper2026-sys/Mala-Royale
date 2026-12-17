@@ -67,31 +67,12 @@ export function PaymentProofCapture({
     setBlocking('');
     setNote('');
     onUtr('');
-    if (!file) return undefined;
-    setReading(true);
-    setProgress(0);
-    readPaymentProof(file, expectedAmount, shop, fraction => { if (!cancelled) setProgress(fraction); })
-      .then(result => {
-        if (cancelled) return;
-        setAmountFound(result.amountStatus === 'match');
-        if (result.paymentStatus === 'failed' || result.paymentStatus === 'pending') {
-          setBlocking(`This screenshot shows a payment that is ${result.paymentStatus === 'failed' ? 'not successful' : 'still pending'}. Attach the screenshot of the successful payment.`);
-        } else if (result.amountStatus !== 'match') {
-          setBlocking(`The screenshot amount does not match your order total of ₹${expectedAmount}. Attach a clear screenshot of that payment. ${PAID_HELP}`);
-        }
-      })
-      .catch(() => {
-        // No reading means no verification, so the order is not placed.
-        if (!cancelled) setBlocking(`We could not check this screenshot just now. Check your internet connection and attach it again. ${PAID_HELP}`);
-      })
-      .finally(() => { if (!cancelled) setReading(false); });
-    return () => { cancelled = true; };
-    // Re-read only when a different screenshot is chosen.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Automatic reading is switched off: the host checks the screenshot and UTR against the bank.
+    return undefined;
   }, [file]);
 
   useEffect(() => {
-    onCheck(file ? { utrSource: classifyUtrSource(readUtr, utr), amountFound, ...seenBy, ...(paidAt ? { paidAt } : {}), timeStatus, ...(blocking || amountFound === null ? { blocking: blocking || 'Please wait until your screenshot has been checked.' } : {}) } : null);
+    onCheck(file ? { utrSource: classifyUtrSource(readUtr, utr), amountFound, ...seenBy, ...(paidAt ? { paidAt } : {}), timeStatus, ...(blocking ? { blocking } : {}) } : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [file, readUtr, utr, amountFound, paidAt, timeStatus, blocking, seenBy]);
 
@@ -141,7 +122,7 @@ export function ProofCheckBadges({ check, expectedAmount }: { check?: ProofCheck
   );
   return (
     <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: '0.3rem', marginLeft: '0.4rem' }}>
-      {chip('Confirm the UTR in your bank before accepting', false)}
+      {chip('Check amount and UTR in your bank before accepting', false)}
       {check.amountFound === true && chip(`₹${expectedAmount} found in screenshot`, true)}
       {check.amountFound === false && chip(`₹${expectedAmount} not found in screenshot`, false)}
     </span>

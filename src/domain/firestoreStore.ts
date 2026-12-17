@@ -945,7 +945,8 @@ export async function checkDeliveryPincode(pincode: string): Promise<PincodeChec
   }
 
   try {
-    const response = await fetch(`https://api.postalpincode.in/pincode/${normalizedPincode}`);
+    let response = await fetch(`/api/pincode?code=${normalizedPincode}`).catch(() => null);
+    if (!response?.ok) response = await fetch(`https://api.postalpincode.in/pincode/${normalizedPincode}`);
     if (!response.ok) throw new Error('Postal lookup is temporarily unavailable.');
     const result = await response.json() as Array<{ Status?: string; Message?: string; PostOffice?: Array<{ District?: string; State?: string; Block?: string }> | null }>;
     const postalData = result[0];
@@ -963,7 +964,7 @@ export async function checkDeliveryPincode(pincode: string): Promise<PincodeChec
       taluk: office.Block,
     };
   } catch (error) {
-    return { status: 'UNAVAILABLE', provider: 'India Post postal lookup', message: error instanceof Error ? error.message : 'Postal lookup failed.', checkedAt };
+    return { status: 'UNAVAILABLE', provider: 'India Post postal lookup', message: 'Pincode lookup is not available right now. Please type your district and state yourself.', checkedAt };
   }
 }
 

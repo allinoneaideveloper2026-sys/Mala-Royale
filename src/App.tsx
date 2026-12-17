@@ -5,7 +5,6 @@ import { LANGUAGES, LANGUAGE_STORAGE_KEY, TrContext, buildStrings, isUiLanguage,
 import { UserRole, Product, ProductStatus, Enquiry, Feedback, Order, CourierBill, CustomerAddress, ParcelDetails, ParcelParty, SavedDeliveryAddress, HostRecord, AuditEntry, KuchuDesign } from './domain/types';
 import { globalOrderBook } from './domain/OrderBook';
 import { auth, firebaseConfigured } from './firebase';
-import AIOfferBannerContainer from './components/AIOfferBanner/AIOfferBannerContainer';
 import SiteHeader from './components/storefront/SiteHeader';
 import { CategoryTiles, ColorRow, HeroBanner, ProductSkeletons, type CategoryTile, type ColorTile } from './components/storefront/HomeSections';
 import KuchuPicker from './components/storefront/KuchuPicker';
@@ -63,7 +62,7 @@ import ReportPaymentIssue from './components/checkout/ReportPaymentIssue';
 import { isValidUpiId } from './domain/upi';
 import { DEFAULT_SHIPPING, evaluateCourierRules, normalizePincode, parsePrefixes, type ShippingConfig } from './domain/shipping';
 import { PaymentProofCapture, PaymentProofView, ProofCheckBadges, type ProofCheck } from './components/checkout/PaymentProof';
-import { EXPIRED_MESSAGE, fingerprintFile, isPaymentExpired, isValidUtr, validateProofFile } from './domain/paymentProof';
+import { fingerprintFile, isValidUtr, validateProofFile } from './domain/paymentProof';
 import RefundPrompt, { describeRefund } from './components/checkout/RefundPrompt';
 import { CourierBillForm, CourierPaymentForm } from './components/checkout/CourierForms';
 import DeliveryAddressFields from './components/checkout/DeliveryAddressFields';
@@ -2165,19 +2164,8 @@ export default function App() {
         shopping={!isStaff}
         tr={tr}
       />
-      {!isStaff && customerTab === 'SHOP' && <OfferBanner rules={discountRules} onShop={scrollToCatalog} tr={tr} />}
+      {!isStaff && customerTab === 'SHOP' && <OfferBanner rules={discountRules} products={products} context={browsingContext} activeCategory={categoryFilter} cartCount={cartCount} onAction={handleOfferAction} onShop={scrollToCatalog} tr={tr} />}
       {!isStaff && customerTab === 'SHOP' && <HeroBanner tr={tr} onShop={scrollToCatalog} />}
-
-      {!isStaff && (
-        <AIOfferBannerContainer
-          products={products}
-          context={browsingContext}
-          activeCategory={categoryFilter}
-          cartCount={cartCount}
-          onAction={handleOfferAction}
-          onDismiss={dismissOffer}
-        />
-      )}
 
       {!isStaff && <ValueStrip />}
 
