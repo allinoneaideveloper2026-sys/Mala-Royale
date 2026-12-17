@@ -141,7 +141,15 @@ export function chunkPages(pages: Record<string, { title: string; body: string }
   return chunks;
 }
 
-export const policyChunkText = (chunk: PolicyChunk) => `${chunk.page} - ${chunk.heading}: ${chunk.text.replace(/\*\*/g, '').replace(/^- /gm, '')}`.slice(0, 900);
+/** Shortens long text only at the end of a sentence, never in the middle of a word. */
+export function wholeSentences(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('.\n'), cut.lastIndexOf('? '), cut.lastIndexOf('! '));
+  return end > 0 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(' '))}…`;
+}
+
+export const policyChunkText = (chunk: PolicyChunk) => `${chunk.page} - ${chunk.heading}: ${chunk.text.replace(/\*\*/g, '').replace(/^- /gm, '')}`;
 
 /** Hides phone numbers and email addresses before a message is sent to the AI. Pincodes (6 digits) are kept. */
 export function maskPersonalData(text: string): string {
@@ -182,7 +190,7 @@ export function buildMessages(userMessage: string, history: ChatTurn[], context:
     'CONTEXT',
     context.products.length ? `PRODUCTS (in stock):\n${productLines}` : 'PRODUCTS: none matched.',
     context.delivery ? `DELIVERY: ${context.delivery}` : '',
-    context.policies.length ? `SHOP POLICIES:\n${context.policies.map(policyChunkText).join('\n')}` : '',
+    context.policies.length ? `SHOP POLICIES:\n${context.policies.map(chunk => wholeSentences(policyChunkText(chunk), 1500)).join('\n')}` : '',
     whatsapp ? `SHOP WHATSAPP: ${whatsapp}` : '',
   ].filter(Boolean).join('\n');
   return [{ role: 'system', content: system }, ...history, { role: 'user', content: maskPersonalData(userMessage).slice(0, 500) }];
@@ -192,7 +200,7 @@ export function buildMessages(userMessage: string, history: ChatTurn[], context:
 export function fallbackAnswer(context: AssistantContext, whatsapp: string): string {
   const parts: string[] = [];
   if (context.delivery) parts.push(context.delivery);
-  if (context.policies.length > 0) parts.push(policyChunkText(context.policies[0]).slice(0, 380));
+  if (context.policies.length > 0) parts.push(wholeSentences(policyChunkText(context.policies[0]), 1500));
   if (context.products.length > 0) parts.push(`Here are some options: ${context.products.slice(0, 4).map(item => `${item.name} (₹${unitPriceOf(item)})`).join(', ')}.`);
   if (parts.length === 0) parts.push(`I could not find that. ${whatsapp ? `Please message us on WhatsApp ${whatsapp}.` : 'Please message the shop.'}`);
   return parts.join(' ');
