@@ -188,8 +188,8 @@ export function OrderTimeline({ order }: { order: Order }) {
   const dispatched = order.stage === 'SUBMITTED_FOR_DISPATCH' || order.stage === 'DELIVERED';
   const steps = [
     { label: tr('Order placed'), done: true },
-    { label: tr('Payment confirmed'), done: Boolean(order.itemPayment?.verified) },
     { label: tr('Address confirmed'), done: Boolean(order.deliveryConfirmed) },
+    { label: tr('Payment confirmed'), done: Boolean(order.itemPayment?.verified) },
     { label: tr('Dispatched'), done: dispatched },
     { label: tr('Delivered'), done: order.stage === 'DELIVERED' },
   ];

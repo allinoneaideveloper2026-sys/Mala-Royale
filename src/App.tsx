@@ -100,6 +100,8 @@ export default function App() {
   // Catalog State
   const [products, setProducts] = useState<Product[]>(firebaseConfigured ? [] : INITIAL_CATALOG);
   const [categoryFilter, setCategoryFilter] = useState<string>('All');
+  const [kuchuOnly, setKuchuOnly] = useState(false);
+  const [kuchuInfoOpen, setKuchuInfoOpen] = useState(false);
   const [sortBy, setSortBy] = useState<SortKey>('featured');
   const [onlyInStock, setOnlyInStock] = useState(false);
   const [onlyOffers, setOnlyOffers] = useState(false);
@@ -2018,6 +2020,9 @@ export default function App() {
   const colorTiles: ColorTile[] = Array.from(colorMap.values()).sort((left, right) => right.count - left.count);
   const scrollToCatalog = () => window.setTimeout(() => document.getElementById('mr-catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
 
+  const hasKuchu = (product: Product) => (product.compatibleKuchuIds || []).some(id => kuchuList.some(item => item.id === id && item.active));
+  const showKuchuSarees = () => { setCustomerTab('SHOP'); setKuchuOnly(true); setKuchuInfoOpen(true); scrollToCatalog(); };
+
   const filteredProducts = (() => {
     let list = categoryFilter === 'All' ? products : products.filter(product => product.category === categoryFilter);
     const tokens = searchText.toLowerCase().split(/\s+/).filter(Boolean);
@@ -2036,6 +2041,7 @@ export default function App() {
       }
     }
     if (colorFilter) list = list.filter(product => product.color === colorFilter);
+    if (kuchuOnly) list = list.filter(hasKuchu);
     if (wishOnly) list = list.filter(product => wishlist.has(product.id));
     if (onlyInStock) list = list.filter(isPurchasable);
     if (onlyOffers) list = list.filter(product => discountPercent(product) > 0);
@@ -2154,7 +2160,7 @@ export default function App() {
       <SiteHeader
         links={isStaff ? [{ label: sitePages.about.title, onClick: () => setPageView('about') }, { label: sitePages.contact.title, onClick: () => setPageView('contact') }] : []}
         account={{ signedIn: Boolean(googleUser), label: googleUser ? (customerProfile?.name || googleUser.email || tr('Profile')) : tr('Sign in'), text: isStaff && googleUser ? tr('Sign out') : undefined, onClick: () => { if (firebaseLoading) return; if (!googleUser) void handleGoogleSignIn(); else if (isStaff) void handleSignOut(); else setProfileOpen(true); } }}
-        onHome={() => { setCustomerTab('SHOP'); withViewTransition(() => { setCategoryFilter('All'); setWishOnly(false); setColorFilter(''); setSearchText(''); }); }}
+        onHome={() => { setCustomerTab('SHOP'); withViewTransition(() => { setCategoryFilter('All'); setWishOnly(false); setKuchuOnly(false); setColorFilter(''); setSearchText(''); }); }}
         search={searchText}
         onSearch={value => { setCustomerTab('SHOP'); setSearchText(value); }}
         wishlistCount={wishlist.ids.length}
@@ -2167,6 +2173,26 @@ export default function App() {
       />
       {!isStaff && customerTab === 'SHOP' && <OfferBanner rules={discountRules} products={products} context={browsingContext} activeCategory={categoryFilter} cartCount={cartCount} onAction={handleOfferAction} onShop={scrollToCatalog} tr={tr} />}
       {!isStaff && customerTab === 'SHOP' && <HeroBanner tr={tr} onShop={scrollToCatalog} />}
+      {!isStaff && customerTab === 'SHOP' && (
+        <div className="mr-kuchu-strip">
+          <span>🧵 {tr('Kuchu (tassel work) is available for certain sarees.')}</span>
+          <button type="button" className="mr-chip" onClick={showKuchuSarees}>{tr('View them')}</button>
+        </div>
+      )}
+      {kuchuInfoOpen && (
+        <div className="mr-co-back mr-kuchu-back" role="dialog" aria-modal="true" aria-label={tr('Kuchu policy')} onClick={() => setKuchuInfoOpen(false)}>
+          <div className="mr-co mr-kuchu-box" onClick={event => event.stopPropagation()}>
+            <h3>{tr('About Kuchu work')}</h3>
+            <ul>
+              {sitePages.terms.body.split('\n').filter(row => /kuchu/i.test(row) && !row.startsWith('#')).map(row => (
+                <li key={row}>{fillTokens(row, { shop: 'Mala Royale', whatsapp: hostWhatsApp }).replace(/^- /, '').replace(/\*\*/g, '')}</li>
+              ))}
+            </ul>
+            <p>{tr('Full details are in Terms & Conditions.')}</p>
+            <button type="button" className="mr-btn" onClick={() => setKuchuInfoOpen(false)}>{tr('OK, show sarees')}</button>
+          </div>
+        </div>
+      )}
 
       {!isStaff && <ValueStrip />}
 
@@ -2585,6 +2611,7 @@ export default function App() {
                   </button>
                   {open && (
                   <div className="mr-expand">
+                  <OrderTimeline order={ord} />
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', alignItems: 'center', marginTop: '0.6rem' }}>
                     <span className="mr-status-chip" style={getOrderStatusStyle(ord)}>{getOrderStatus(ord)}</span>
                     {ord.rejectionReason && <span style={{ fontSize: '0.85rem', color: '#8b1e2d' }}>Rejected: {ord.rejectionReason}</span>}
@@ -2594,6 +2621,7 @@ export default function App() {
                       </span>
                     )}
                   </div>
+                  <h4 className="mr-host-step">1. Order</h4>
                   <p style={{ fontSize: '0.85rem', margin: '0.45rem 0', color: '#555' }}>
                     Received {new Date(ord.createdAt).toLocaleString()} · Updated {new Date(ord.updatedAt).toLocaleString()}
                   </p>
@@ -2601,6 +2629,12 @@ export default function App() {
                     Customer: {ord.address.fullName} ({ord.address.phone}){' '}
                     <a href={whatsAppLink(ord.address.phone, `Hello ${ord.address.fullName}, thank you for your order ${ord.orderId} at Mala Royale. We have received it and will update you shortly.`)} target="_blank" rel="noreferrer" style={{ marginLeft: '0.4rem', color: '#128c7e', fontWeight: 'bold' }}>WhatsApp customer</a>
                   </p>
+                  <OrderLines items={ord.items} onRejectItem={hostOrderTab === 'ACTIVE' && activeLines(ord).length > 1 ? index => void handleRejectItem(ord, index) : undefined} />
+                  <p style={{ margin: '0.4rem 0', fontWeight: 'bold' }}>
+                    Items total: ₹{acceptedTotal(ord)}{ord.discount && <span style={{ color: '#1b7a3a', fontWeight: 400 }}> (offer {ord.discount.name}: −₹{ord.discount.amount} from ₹{ord.subtotal})</span>}
+                    {(ord.rejectedTotal || 0) > 0 && <span style={{ color: '#8b1e2d', fontWeight: 'normal' }}> (₹{ord.rejectedTotal} rejected; originally ₹{ord.itemTotal}{ord.refundDue ? `, refund ₹${ord.refundDue}${ord.refundDetails ? ` to ${describeRefund(ord)}` : ' - waiting for the customer to send refund details'}` : ''})</span>}
+                  </p>
+                  <h4 className="mr-host-step">2. Delivery address (confirm this first)</h4>
                   <div style={{ margin: '0.6rem 0', padding: '0.75rem', background: 'var(--mr-tint)', borderRadius: '5px' }}>
                     <strong>Delivery address</strong>
                     <p style={{ margin: '0.35rem 0' }}>
@@ -2617,12 +2651,7 @@ export default function App() {
                       </button>
                     )}
                   </div>
-                  <OrderLines items={ord.items} onRejectItem={hostOrderTab === 'ACTIVE' && activeLines(ord).length > 1 ? index => void handleRejectItem(ord, index) : undefined} />
-                  <p style={{ margin: '0.4rem 0', fontWeight: 'bold' }}>
-                    Items total: ₹{acceptedTotal(ord)}{ord.discount && <span style={{ color: '#1b7a3a', fontWeight: 400 }}> (offer {ord.discount.name}: −₹{ord.discount.amount} from ₹{ord.subtotal})</span>}
-                    {(ord.rejectedTotal || 0) > 0 && <span style={{ color: '#8b1e2d', fontWeight: 'normal' }}> (₹{ord.rejectedTotal} rejected; originally ₹{ord.itemTotal}{ord.refundDue ? `, refund ₹${ord.refundDue}${ord.refundDetails ? ` to ${describeRefund(ord)}` : ' - waiting for the customer to send refund details'}` : ''})</span>}
-                  </p>
-                  <Suspense fallback={<LazyFallback />}><ParcelSheet key={`${ord.orderId}-${ord.parcelDetails?.savedAt || 'new'}`} order={ord} onSave={handleSaveParcel} /></Suspense>
+                  <h4 className="mr-host-step">3. Payment</h4>
                   {ord.itemPayment && (
                     <div style={{ fontSize: '0.9rem', marginTop: '0.5rem' }}>
                       Item payment: {ord.itemPayment.verified ? 'Confirmed' : 'Awaiting confirmation'}{ord.itemPayment.utr ? <> · UTR <code>{ord.itemPayment.utr}</code></> : null}<ProofCheckBadges check={ord.itemPayment.proofCheck} expectedAmount={ord.itemTotal} />
@@ -2630,19 +2659,8 @@ export default function App() {
                       <div style={{ marginTop: '0.4rem' }}><PaymentProofView url={ord.itemPayment.screenshotUrl} /></div>
                     </div>
                   )}
-                  {ord.courierBill && (
-                    <div style={{ marginTop: '0.6rem', padding: '0.7rem', background: '#f5f8fa', borderRadius: '5px' }}>
-                      <strong>Courier charge: ₹{ord.courierBill.amount}</strong>
-                      <span> · {ord.courierBill.courierName} · Tracking {ord.courierBill.trackingId}</span>
-                      {ord.courierPayment && (
-                        <p style={{ margin: '0.4rem 0' }}>
-                          Customer UTR: <code>{ord.courierPayment.utr}</code> · {ord.courierPayment.verified ? 'Confirmed' : 'Awaiting host confirmation'}
-                          {!ord.courierPayment.verified && <button type="button" onClick={() => void handleVerifyPayment(ord.orderId, 'COURIER')} style={{ marginLeft: '0.5rem' }}>Confirm courier payment</button>}
-                          <span style={{ display: 'block', marginTop: '0.4rem' }}><PaymentProofView url={ord.courierPayment.screenshotUrl} caption="Courier payment screenshot" /></span>
-                        </p>
-                      )}
-                    </div>
-                  )}
+                  <h4 className="mr-host-step">4. Packing and courier</h4>
+                  <Suspense fallback={<LazyFallback />}><ParcelSheet key={`${ord.orderId}-${ord.parcelDetails?.savedAt || 'new'}`} order={ord} onSave={handleSaveParcel} /></Suspense>
                   {ord.courierRule && (() => {
                     const recheck = evaluateCourierRules({
                       items: ord.items.map(item => ({ quantity: item.quantity })),
@@ -2660,10 +2678,24 @@ export default function App() {
                       </p>
                     );
                   })()}
+                  {ord.courierBill && (
+                    <div style={{ marginTop: '0.6rem', padding: '0.7rem', background: '#f5f8fa', borderRadius: '5px' }}>
+                      <strong>Courier charge: ₹{ord.courierBill.amount}</strong>
+                      <span> · {ord.courierBill.courierName} · Tracking {ord.courierBill.trackingId}</span>
+                      {ord.courierPayment && (
+                        <p style={{ margin: '0.4rem 0' }}>
+                          Customer UTR: <code>{ord.courierPayment.utr}</code> · {ord.courierPayment.verified ? 'Confirmed' : 'Awaiting host confirmation'}
+                          {!ord.courierPayment.verified && <button type="button" onClick={() => void handleVerifyPayment(ord.orderId, 'COURIER')} style={{ marginLeft: '0.5rem' }}>Confirm courier payment</button>}
+                          <span style={{ display: 'block', marginTop: '0.4rem' }}><PaymentProofView url={ord.courierPayment.screenshotUrl} caption="Courier payment screenshot" /></span>
+                        </p>
+                      )}
+                    </div>
+                  )}
                   {hostOrderTab === 'ACTIVE' && (!ord.courierWaived || ord.courierBill || forceCourier[ord.orderId]) && <CourierBillForm key={`${ord.orderId}-${ord.courierBill?.billId || 'new'}`} order={ord} onSave={handleCourierReceipt} />}
                   {hostOrderTab === 'ACTIVE' && ord.courierWaived && !ord.courierBill && !forceCourier[ord.orderId] && (
                     <button type="button" onClick={() => setForceCourier(current => ({ ...current, [ord.orderId]: true }))} style={{ margin: '0.4rem 0', cursor: 'pointer' }}>Add a courier charge anyway</button>
                   )}
+                  <h4 className="mr-host-step">5. Dispatch and delivery</h4>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.8rem' }}>
                     {hostOrderTab === 'ACTIVE' && <button type="button" disabled={!canDispatch} onClick={() => void handleDispatch(ord.orderId)} style={{ backgroundColor: 'var(--mr-primary)', color: '#fff', border: 'none', padding: '0.45rem 0.8rem', borderRadius: '4px', cursor: canDispatch ? 'pointer' : 'not-allowed' }}>{t.markDispatched}</button>}
                     {hostOrderTab === 'DISPATCHED' && <button type="button" onClick={() => void handleDelivered(ord.orderId)} style={{ backgroundColor: '#2e7d32', color: '#fff', border: 'none', padding: '0.45rem 0.8rem', borderRadius: '4px', cursor: 'pointer' }}>Mark delivered</button>}
@@ -2736,6 +2768,7 @@ export default function App() {
                   {categoryTiles.map(tile => <option key={tile.name} value={tile.name}>{tr(tile.name)}</option>)}
                 </select>
               )}
+              <button type="button" className="mr-chip" aria-pressed={kuchuOnly} onClick={() => { if (kuchuOnly) setKuchuOnly(false); else showKuchuSarees(); }}>🧵 {tr('Kuchu available')} ({products.filter(product => hasKuchu(product) && (categoryFilter === 'All' || product.category === categoryFilter)).length})</button>
               <button type="button" className="mr-chip" aria-pressed={onlyInStock} onClick={() => withViewTransition(() => setOnlyInStock(current => !current))}>{tr('In stock only')}</button>
               <button type="button" className="mr-chip" aria-pressed={onlyOffers} onClick={() => withViewTransition(() => setOnlyOffers(current => !current))}>{tr('On offer')}</button>
               <button type="button" className="mr-chip" aria-pressed={wishOnly} onClick={() => withViewTransition(() => setWishOnly(current => !current))}>♥ {tr('Saved')} ({wishlist.ids.length})</button>
@@ -2753,8 +2786,8 @@ export default function App() {
                 </select>
               </label>
               <span style={{ color: '#777', fontSize: '0.85rem' }}>{tr(filteredProducts.length === 1 ? '{count} item' : '{count} items', { count: filteredProducts.length })}</span>
-              {(categoryFilter !== 'All' || onlyInStock || onlyOffers || wishOnly || colorFilter || searchText || sortBy !== 'featured') && (
-                <button type="button" className="mr-chip" onClick={() => withViewTransition(() => { setCategoryFilter('All'); setOnlyInStock(false); setOnlyOffers(false); setWishOnly(false); setColorFilter(''); setSearchText(''); setSortBy('featured'); })}>{tr('Clear all')}</button>
+              {(categoryFilter !== 'All' || onlyInStock || onlyOffers || wishOnly || kuchuOnly || colorFilter || searchText || sortBy !== 'featured') && (
+                <button type="button" className="mr-chip" onClick={() => withViewTransition(() => { setCategoryFilter('All'); setOnlyInStock(false); setOnlyOffers(false); setWishOnly(false); setKuchuOnly(false); setColorFilter(''); setSearchText(''); setSortBy('featured'); })}>{tr('Clear all')}</button>
               )}
               {cartCount > 0 && <button type="button" className="mr-btn" onClick={() => setIsCartOpen(true)} style={{ padding: '0.45rem 1.1rem', fontSize: '0.85rem' }}>{tr(cartCount === 1 ? 'View cart · {count} item · ₹{total}' : 'View cart · {count} items · ₹{total}', { count: cartCount, total: cartTotal })}</button>}
             </div>}
