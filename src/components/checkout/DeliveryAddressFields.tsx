@@ -41,6 +41,8 @@ export default function DeliveryAddressFields({
   return (
     <>
       <p style={{ margin: 0, color: '#666', fontSize: '0.85rem' }}>{tr('Address details are collected only to deliver this order. The host will use your WhatsApp number to confirm your order and share delivery updates.')}</p>
+      <p className="mr-note">📍 {tr('Enter your pincode to auto-fill city, district and state.')}</p>
+      <p className="mr-note mr-note-warn">🚚 {tr('Before you pay, check that India Post, DTDC or Blue Dart delivers to your address. Not sure? Message us first. Orders to addresses we cannot deliver to may be rejected.')}</p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.6rem' }}>
         {fields.map(field => (
           <label key={field.key} style={{ display: 'grid', gap: '0.2rem', fontSize: '0.85rem' }}>

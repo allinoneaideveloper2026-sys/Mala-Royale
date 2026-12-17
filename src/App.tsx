@@ -2927,8 +2927,8 @@ export default function App() {
 
             {/* 3-Step Checkout Drawer */}
             {isCheckoutOpen && (
-              <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.6)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000, padding: '1rem' }}>
-                <div style={{ backgroundColor: '#fff', maxWidth: '550px', width: '100%', maxHeight: '90vh', overflowY: 'auto', borderRadius: '12px', padding: '1.8rem', position: 'relative' }}>
+              <div className="mr-co-back" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.6)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000, padding: '1rem' }}>
+                <div className="mr-co" style={{ backgroundColor: '#fff', maxWidth: '550px', width: '100%', maxHeight: '90vh', overflowY: 'auto', borderRadius: '12px', padding: '1.8rem', position: 'relative' }}>
                   <button onClick={() => setIsCheckoutOpen(false)} style={{ position: 'absolute', top: '15px', right: '15px', border: 'none', background: 'none', fontSize: '1.2rem', cursor: 'pointer' }}>✕</button>
 
                   <h2 style={{ color: 'var(--mr-primary)', marginTop: 0 }}>{tr('Checkout')}</h2>
@@ -3037,7 +3037,7 @@ export default function App() {
                         </div>
                       )}
                       <div style={{ backgroundColor: 'var(--mr-tint)', padding: '1rem', borderRadius: '6px', margin: '0.8rem 0' }}>
-                        <p style={{ marginTop: 0, fontSize: '0.9rem' }}>{tr('Scan the payment QR provided by the host, pay, then attach the screenshot from your payment app. We will read the 12-digit UTR from it for you to check.')}</p>
+                        <p style={{ marginTop: 0, fontSize: '0.9rem' }}>{tr('Scan the payment QR provided by the host, pay, then attach the screenshot from your payment app. Then type the 12-digit UTR.')}</p>
                         <UpiPayBox upiId={upiId} payeeName={payeeName} amount={payableTotal} note="Mala Royale order" fallbackQrUrl={paymentQrUrl} tr={tr} />
                       </div>
                       <fieldset style={{ margin: '0.6rem 0', padding: '0.7rem', border: '1px solid #ddd', borderRadius: '8px', display: 'grid', gap: '0.45rem', fontSize: '0.88rem' }}>

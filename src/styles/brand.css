@@ -19,8 +19,8 @@
   --mr-shadow-lg: 0 18px 44px rgba(11, 20, 40, 0.20);
   --mr-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 
-  --mr-font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
-  --mr-font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Telugu', 'Noto Sans Tamil', sans-serif;
+  --mr-font-display: 'Playfair Display', 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --mr-font-body: 'Jost', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Telugu', 'Noto Sans Tamil', sans-serif;
 }
 
 html { scroll-behavior: smooth; }
@@ -301,4 +301,27 @@ button, input, select, textarea { font-family: inherit; }
     .mr-card, .mr-tile { animation: mr-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
     @keyframes mr-rise { from { opacity: .25; translate: 0 36px; } to { opacity: 1; translate: 0 0; } }
   }
+}
+
+/* Notes, checkout styling and transitions */
+.mr-note { margin: 0; padding: .55rem .8rem; border-radius: 10px; background: #eef2fa; color: #263C60; font-size: .85rem; }
+.mr-note-warn { background: #fff5e1; color: #6b4a00; border-left: 4px solid #D9BD83; }
+.mr-co-back { backdrop-filter: blur(6px); }
+.mr-co { background: linear-gradient(180deg, #fff, #FAF5E9) !important; border-radius: 22px !important; border-top: 5px solid #D9BD83; box-shadow: 0 30px 80px rgba(16,29,56,.35); }
+.mr-co h2 { font-size: 1.9rem; }
+.mr-co input:not([type=checkbox]):not([type=radio]):not([type=file]), .mr-co select, .mr-co textarea { border: 1.5px solid #e4dccb; border-radius: 12px; padding: .7rem .8rem; background: #fff; transition: border-color .2s, box-shadow .2s; }
+.mr-co input:focus, .mr-co select:focus, .mr-co textarea:focus { outline: none; border-color: #263C60; box-shadow: 0 0 0 4px rgba(38,60,96,.14); }
+.mr-co input[type=file] { border: 2px dashed #D9BD83; border-radius: 14px; padding: .9rem; background: #fffdf7; }
+.mr-co fieldset { border: 1px solid #e4dccb; border-radius: 14px; }
+.mr-co button[type=submit] { background: linear-gradient(135deg, #101D38, #263C60) !important; color: #FAF5E9 !important; border: 0 !important; border-radius: 999px !important; padding: .9rem 1.4rem !important; font-weight: 600; box-shadow: 0 10px 24px rgba(16,29,56,.28); transition: transform .2s, box-shadow .2s; }
+.mr-co button[type=submit]:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 16px 32px rgba(16,29,56,.34); }
+.mr-co button[type=submit]:disabled { opacity: .55; box-shadow: none; }
+.mr-card img { transition: transform .5s ease; }
+.mr-chip { transition: background-color .2s, color .2s, transform .2s; }
+@media (hover: hover) { .mr-card:hover img { transform: scale(1.06); } .mr-chip:hover { transform: translateY(-2px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .mr-co-back { animation: mr-fade .25s ease; }
+  .mr-co { animation: mr-pop .35s cubic-bezier(.2,.8,.3,1); }
+  @keyframes mr-fade { from { opacity: 0; } }
+  @keyframes mr-pop { from { opacity: 0; transform: translateY(24px) scale(.97); } }
 }
