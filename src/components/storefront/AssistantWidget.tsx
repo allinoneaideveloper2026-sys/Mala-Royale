@@ -83,7 +83,7 @@ export default function AssistantWidget({
         limited: true,
         content: found.length > 0
           ? tr('The assistant is resting right now. These items match your words:')
-          : tr('The assistant is resting right now. Please try again in a few minutes, or message us on WhatsApp.'),
+          : tr('The assistant is resting right now. Please try again in a few minutes.'),
         productIds: found.map(product => product.id),
       }]);
     } finally {

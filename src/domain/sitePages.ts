@@ -48,9 +48,8 @@ We built this website to reach customers across India and give you a smooth, has
     title: 'Contact us',
     body: `## We are happy to help
 
-Message us on WhatsApp for questions about sarees, colours, Kuchu work, delivery or an existing order.
+Ask Mala, our shopping assistant, about sarees, colours and Kuchu work, or use Report a problem at the bottom of the page. After you place an order, you can write to us from the chat button.
 
-- **WhatsApp:** {{whatsapp}}
 - **Email:** [add your email address here]
 - **Address:** [add your shop or pickup address here]
 - **Hours:** [add your hours, for example Monday to Saturday, 10 am to 7 pm]
@@ -119,7 +118,7 @@ These terms are governed by the laws of India.`,
 };
 
 export const fillTokens = (text: string, values: { shop: string; whatsapp: string }): string =>
-  text.replace(/\{\{shop\}\}/g, values.shop).replace(/\{\{whatsapp\}\}/g, values.whatsapp || '[add your WhatsApp number here]');
+  text.replace(/\{\{shop\}\}/g, values.shop).replace(/\{\{whatsapp\}\}/g, values.whatsapp || '(shown after you place an order)');
 
 export type Block =
   | { kind: 'heading'; text: string }

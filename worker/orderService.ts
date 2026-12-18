@@ -39,7 +39,8 @@ export async function handleCreateOrder(request: Request, env: { FIREBASE_SERVIC
         const stamp = { userId: uid, orderId, createdAt: now.toISOString() };
         await db.commit(transaction,
           [{ path: `orders/${orderId}`, data: plan.order as unknown as Record<string, unknown> }, { path: `paymentReferences/${utrKey}`, data: stamp }, ...(proofKey ? [{ path: `paymentReferences/${proofKey}`, data: stamp }] : [])],
-          plan.stock.map(item => ({ path: `products/${item.productId}`, data: { quantity: item.quantity, lastReservationOrderId: orderId } })));
+          plan.stock.map(item => ({ path: `products/${item.productId}`, data: { quantity: item.quantity, lastReservationOrderId: orderId } })),
+          [{ path: `orderers/${uid}`, data: { userId: uid, lastOrderId: orderId, updatedAt: now.toISOString() } }]);
         return json({ order: plan.order });
       } catch (error) {
         if (!(error instanceof Aborted) || attempt === 2) throw error;

@@ -55,10 +55,11 @@ export class AdminDb {
     const rows = await this.call<Array<{ document?: { fields?: Record<string, never> } }>>('runQuery', { structuredQuery: { from: [{ collectionId: collection }], where: { fieldFilter: { field: { fieldPath: field }, op: 'EQUAL', value: { stringValue: value } } }, limit } });
     return rows.filter(row => row.document).map(row => decodeFields(row.document?.fields || {}));
   }
-  async commit(transaction: string, creates: Array<{ path: string; data: Record<string, unknown> }>, updates: Array<{ path: string; data: Record<string, unknown> }>): Promise<void> {
+  async commit(transaction: string, creates: Array<{ path: string; data: Record<string, unknown> }>, updates: Array<{ path: string; data: Record<string, unknown> }>, sets: Array<{ path: string; data: Record<string, unknown> }> = []): Promise<void> {
     const fields = (data: Record<string, unknown>) => Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined).map(([key, value]) => [key, encodeValue(value)]));
     await this.call('commit', { transaction, writes: [
       ...creates.map(item => ({ update: { name: this.name(item.path), fields: fields(item.data) }, currentDocument: { exists: false } })),
+      ...sets.map(item => ({ update: { name: this.name(item.path), fields: fields(item.data) } })),
       ...updates.map(item => ({ update: { name: this.name(item.path), fields: fields(item.data) }, updateMask: { fieldPaths: Object.keys(item.data) }, currentDocument: { exists: true } })),
     ] });
   }

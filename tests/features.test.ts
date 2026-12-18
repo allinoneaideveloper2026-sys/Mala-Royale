@@ -397,7 +397,7 @@ describe('editable site pages', () => {
   });
   it('fills the shop name and WhatsApp number', () => {
     expect(fillTokens('Hi {{shop}} {{whatsapp}}', { shop: 'Mala Royale', whatsapp: '+91 98765 43210' })).toBe('Hi Mala Royale +91 98765 43210');
-    expect(fillTokens('{{whatsapp}}', { shop: 'x', whatsapp: '' }).includes('add your WhatsApp')).toBe(true);
+    expect(fillTokens('{{whatsapp}}', { shop: 'x', whatsapp: '' }).includes('after you place an order')).toBe(true);
   });
   it('ships a terms page that states the final-sale rule', () => {
     expect(DEFAULT_PAGES.terms.body.includes(FINAL_SALE_LINE)).toBe(true);

@@ -89,8 +89,14 @@ service cloud.firestore {
       allow update: if isStaff();
     }
 
+    // One small marker per customer who has ordered. Written only by the shop's server.
+    match /orderers/{uid} {
+      allow read, write: if false;
+    }
+
     match /settings/{settingId} {
-      allow read: if true;
+      // The shop's contact number is visible to staff and to customers who have placed an order.
+      allow read: if settingId != 'contact' || isStaff() || (hasSession() && exists(/databases/$(database)/documents/orderers/$(request.auth.uid)));
       // The site pages (About, Contact, Terms) can only be edited by the developer.
       allow write: if isStaff() && settingId != 'pages';
     }

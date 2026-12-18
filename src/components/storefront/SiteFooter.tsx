@@ -33,7 +33,7 @@ export default function SiteFooter({
         </div>
         <div>
           <h3 style={{ color: 'var(--mr-gold)', marginTop: 0 }}>{tr('Help customers')}</h3>
-          <p style={{ margin: '0 0 0.6rem', fontSize: '0.9rem', opacity: 0.9 }}>{tr('Questions about a saree, a colour or Kuchu work? Message us.')}</p>
+          <p style={{ margin: '0 0 0.6rem', fontSize: '0.9rem', opacity: 0.9 }}>{tr('Questions about a saree, a colour or Kuchu work? Ask Mala, our shopping assistant, or use Report a problem.')}</p>
           {whatsappUrl
             ? <a href={whatsappUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--mr-gold)', fontWeight: 700 }}>WhatsApp {whatsapp}</a>
             : <button type="button" onClick={() => onOpen('contact')} style={{ background: 'none', border: 0, padding: 0, color: 'var(--mr-gold)', cursor: 'pointer', font: 'inherit', fontWeight: 700 }}>{pages.contact.title}</button>}

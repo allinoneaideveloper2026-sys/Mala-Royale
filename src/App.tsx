@@ -235,6 +235,9 @@ export default function App() {
     document.documentElement.lang = lang;
   }, [lang]);
   const isStaff = role === 'OWNER' || role === 'DEVELOPER';
+  // The shop's WhatsApp number is shown only to staff and to customers who have placed an order.
+  const hasOrdered = !isStaff && activeOrders.length > 0;
+  const contactNumber = isStaff || hasOrdered ? hostWhatsApp : '';
   const smartSearch = useSmartSearch(searchText, !isStaff);
   const similarIds = useSimilar(viewProductId);
   const googleUser = firebaseUser && !firebaseUser.isAnonymous ? firebaseUser : null;
@@ -352,12 +355,12 @@ export default function App() {
   }, [isStaff]);
 
   useEffect(() => {
-    if (!firebaseConfigured) return;
+    if (!firebaseConfigured || !(isStaff || hasOrdered)) { setHostWhatsApp(''); return undefined; }
     return subscribeContactSettings(number => {
       setHostWhatsApp(number);
       setWhatsAppDraft(number);
     }, () => undefined, { live: isStaff });
-  }, [isStaff]);
+  }, [isStaff, hasOrdered]);
 
   useEffect(() => {
     if (!firebaseConfigured || !isStaff) return;
@@ -1380,7 +1383,7 @@ export default function App() {
   };
 
   const handleReportPaymentIssue = async (order: Order, issueType: string, details: string) => {
-    if (!firebaseConfigured || !firebaseUser) throw new Error('Sign in with Google to send a report, or message us on WhatsApp.');
+    if (!firebaseConfigured || !firebaseUser) throw new Error('Sign in with Google to send a report.');
     const phone = (order.address?.phone || '').replace(/\D/g, '');
     await withTimeout(submitEnquiry(firebaseUser.uid, {
       name: order.address?.fullName || 'Customer',
@@ -2278,7 +2281,7 @@ export default function App() {
             <h3>{tr('About Kuchu work')}</h3>
             <ul>
               {sitePages.terms.body.split('\n').filter(row => /kuchu/i.test(row) && !row.startsWith('#')).map(row => (
-                <li key={row}>{fillTokens(row, { shop: 'Mala Royale', whatsapp: hostWhatsApp }).replace(/^- /, '').replace(/\*\*/g, '')}</li>
+                <li key={row}>{fillTokens(row, { shop: 'Mala Royale', whatsapp: contactNumber }).replace(/^- /, '').replace(/\*\*/g, '')}</li>
               ))}
             </ul>
             <p>{tr('Full details are in Terms & Conditions.')}</p>
@@ -2895,7 +2898,7 @@ export default function App() {
               <div role="status" className="mr-fade-up" style={{ textAlign: 'center', padding: '3rem 1rem', color: 'var(--mr-primary)' }}>
                 <img src="./brand/icon-sarees.png" alt="" width="64" style={{ opacity: 0.9 }} />
                 <h2 style={{ margin: '0.6rem 0 0.2rem' }}>{tr('Our new collection is being prepared')}</h2>
-                <p style={{ margin: 0, color: '#555' }}>{tr('Please check back soon, or message us on WhatsApp.')}</p>
+                <p style={{ margin: 0, color: '#555' }}>{tr('Please check back soon.')}</p>
               </div>
             )}
             {filteredProducts.length === 0 && products.length > 0 && <p role="status" style={{ color: '#666' }}>{tr('No items match these filters.')}</p>}
@@ -3249,7 +3252,7 @@ export default function App() {
                         {ord.holdNote && <div style={{ marginTop: '0.25rem' }}>{ord.holdNote}</div>}
                       </div>
                     )}
-                    <ReportPaymentIssue order={ord} onSubmit={handleReportPaymentIssue} whatsappUrl={hostWhatsApp ? whatsAppLink(hostWhatsApp, `Hello Mala Royale, I have a problem with the payment for order ${ord.orderId}.`) : undefined} />
+                    <ReportPaymentIssue order={ord} onSubmit={handleReportPaymentIssue} whatsappUrl={contactNumber ? whatsAppLink(contactNumber, `Hello Mala Royale, I have a problem with the payment for order ${ord.orderId}.`) : undefined} />
                     {(ord.stage === 'NOT_ACCEPTED' || (ord.refundDue || 0) > 0) && (
                       <RefundPrompt order={ord} onSubmit={handleSubmitRefund} validate={validateRefundDetails} />
                     )}
@@ -3334,12 +3337,12 @@ export default function App() {
           onAdd={product => addWithFeedback(product)}
           onOpenCart={() => setIsCartOpen(true)}
           onAsked={(question, count, plain) => recordSignal({ k: 'ask', q: question, n: count, ...(plain ? { f: 1 } : {}) })}
-          whatsappUrl={hostWhatsApp ? whatsAppLink(hostWhatsApp, 'Hello Mala Royale, I have a question.') : undefined}
+          whatsappUrl={contactNumber ? whatsAppLink(contactNumber, 'Hello Mala Royale, I have a question.') : undefined}
           tr={tr}
         />
       )}
       {!isStaff && (
-        <SiteFooter onReport={() => setReportOpen(true)} statsOn={statsOn} onStats={on => { setStatsOn(on); setStatsEnabled(on); }} pages={sitePages} whatsapp={hostWhatsApp} whatsappUrl={hostWhatsApp ? whatsAppLink(hostWhatsApp, 'Hello Mala Royale, I have a question.') : undefined} onOpen={setPageView} tr={tr} />
+        <SiteFooter onReport={() => setReportOpen(true)} statsOn={statsOn} onStats={on => { setStatsOn(on); setStatsEnabled(on); }} pages={sitePages} whatsapp={contactNumber} whatsappUrl={contactNumber ? whatsAppLink(contactNumber, 'Hello Mala Royale, I have a question.') : undefined} onOpen={setPageView} tr={tr} />
       )}
       {profileOpen && googleUser && (
         <CustomerProfileModal onSignOut={() => { setProfileOpen(false); void handleSignOut(); }} loadError={profileLoadError}
@@ -3367,8 +3370,8 @@ export default function App() {
         <SitePageView
           page={sitePages[pageView]}
           shop="Mala Royale"
-          whatsapp={hostWhatsApp}
-          whatsappUrl={pageView === 'contact' && hostWhatsApp ? whatsAppLink(hostWhatsApp, 'Hello Mala Royale, I have a question.') : undefined}
+          whatsapp={contactNumber}
+          whatsappUrl={pageView === 'contact' && contactNumber ? whatsAppLink(contactNumber, 'Hello Mala Royale, I have a question.') : undefined}
           onClose={() => { setPageView(null); if (window.location.hash.startsWith('#page=')) window.history.replaceState(null, '', window.location.pathname + window.location.search); }}
           tr={tr}
         />
@@ -3393,7 +3396,6 @@ export default function App() {
           }}
           onToggleWish={() => toggleWish(viewProduct.id)}
           onShare={() => shareProduct(viewProduct)}
-          enquiryLink={hostWhatsApp ? whatsAppLink(hostWhatsApp, `Hello Mala Royale, I would like to ask about ${viewProduct.name}${viewProduct.itemCode ? ` (${viewProduct.itemCode})` : ''}: ${window.location.origin}${window.location.pathname}#product=${encodeURIComponent(viewProduct.id)}`) : ''}
           onClose={() => setViewProductId(null)}
           onView={() => trackProductView(viewProduct.id, viewProduct.category)}
           courierFor={pin => evaluateCourierRules({ items: [{ quantity: 1 }], pincode: pin, userId: customerKey, recentOrders: isStaff ? [] : activeOrders, config: shippingConfig, now: Date.now() })}
@@ -3403,7 +3405,7 @@ export default function App() {
       )}
       {shareTarget && <Suspense fallback={null}><ShareMenu product={shareTarget} onClose={() => setShareTarget(null)} /></Suspense>}
 
-      {!isStaff && (
+      {hasOrdered && (
         <div style={{ position: 'fixed', right: '16px', bottom: '16px', zIndex: 900, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.6rem' }}>
           {isEnquiryOpen && (
             <div role="dialog" aria-label={tr('Send us an enquiry')} style={{ width: 'min(330px, calc(100vw - 32px))', maxHeight: '80vh', overflowY: 'auto', backgroundColor: '#fff', borderRadius: '12px', boxShadow: '0 8px 30px rgba(0,0,0,0.25)' }}>
@@ -3443,9 +3445,9 @@ export default function App() {
                   )}
                   <button type="button" disabled={enquirySending} onClick={() => void sendEnquiry()} style={{ backgroundColor: '#25d366', color: '#fff', border: 'none', borderRadius: '8px', padding: '0.65rem', fontWeight: 'bold', cursor: enquirySending ? 'not-allowed' : 'pointer', opacity: enquirySending ? 0.7 : 1 }}>{enquirySending ? tr('Sending...') : tr('Send enquiry')}</button>
                   <small style={{ color: '#555' }}>{tr('We will reply to you on WhatsApp at the number you enter.')}</small>
-                  {hostWhatsApp && (
+                  {contactNumber && (
                     <a
-                      href={whatsAppLink(hostWhatsApp, `${enquiryName.trim() ? `Hi, I'm ${enquiryName.trim()}. ` : 'Hi! '}${enquiryMessage.trim()}`)}
+                      href={whatsAppLink(contactNumber, `${enquiryName.trim() ? `Hi, I'm ${enquiryName.trim()}. ` : 'Hi! '}${enquiryMessage.trim()}`)}
                       target="_blank"
                       rel="noopener noreferrer"
                       style={{ textAlign: 'center', color: '#075e54', fontWeight: 'bold', fontSize: '0.82rem' }}

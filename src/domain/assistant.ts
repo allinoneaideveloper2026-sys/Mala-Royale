@@ -202,6 +202,6 @@ export function fallbackAnswer(context: AssistantContext, whatsapp: string): str
   if (context.delivery) parts.push(context.delivery);
   if (context.policies.length > 0) parts.push(wholeSentences(policyChunkText(context.policies[0]), 1500));
   if (context.products.length > 0) parts.push(`Here are some options: ${context.products.slice(0, 4).map(item => `${item.name} (₹${unitPriceOf(item)})`).join(', ')}.`);
-  if (parts.length === 0) parts.push(`I could not find that. ${whatsapp ? `Please message us on WhatsApp ${whatsapp}.` : 'Please message the shop.'}`);
+  if (parts.length === 0) parts.push(`I could not find that. Please use Report a problem at the bottom of the page.`);
   return parts.join(' ');
 }

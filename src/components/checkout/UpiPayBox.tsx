@@ -24,6 +24,8 @@ export default function UpiPayBox({
 }) {
   const [qr, setQr] = useState('');
   const [failed, setFailed] = useState(false);
+  const [copied, setCopied] = useState('');
+  const copy = (label: string, value: string) => { void navigator.clipboard?.writeText(value).then(() => { setCopied(label); window.setTimeout(() => setCopied(''), 2000); }).catch(() => undefined); };
   const link = upiId ? buildUpiLink({ upiId, payeeName, amount, note }) : '';
 
   useEffect(() => {
@@ -55,6 +57,18 @@ export default function UpiPayBox({
       <span style={{ fontSize: '0.8rem', color: '#555' }}>
         {tr('On your phone, tap the button. On another device, scan the QR. UPI ID:')} <code>{upiId}</code>
       </span>
+      <div style={{ width: '100%', maxWidth: '340px', padding: '0.6rem 0.8rem', border: '1px dashed #D9BD83', borderRadius: '12px', background: '#fffdf7', textAlign: 'left', fontSize: '0.85rem' }}>
+        <strong>{tr('Or pay to our UPI ID')}</strong>
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.35rem' }}>
+          <code>{upiId}</code>
+          <button type="button" className="mr-chip" onClick={() => copy('id', upiId)}>{copied === 'id' ? tr('Copied') : tr('Copy ID')}</button>
+        </div>
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.35rem' }}>
+          <span>{tr('Amount')}: <strong>₹{amount}</strong></span>
+          <button type="button" className="mr-chip" onClick={() => copy('amount', String(amount))}>{copied === 'amount' ? tr('Copied') : tr('Copy amount')}</button>
+        </div>
+        <small style={{ display: 'block', marginTop: '0.4rem', color: '#8a4b08' }}>{tr('If your payment is declined, try another UPI app, or pay to our UPI ID manually.')}</small>
+      </div>
       {failed && !fallbackQrUrl && <span role="status" style={{ fontSize: '0.8rem', color: '#8a4b08' }}>{tr('The QR could not load. Use the button or pay to the UPI ID.')}</span>}
       <span style={{ fontSize: '0.78rem', color: '#8a4b08' }}>{tr('Do not change the amount. Your order is checked against ₹')}{amount}.</span>
     </div>
