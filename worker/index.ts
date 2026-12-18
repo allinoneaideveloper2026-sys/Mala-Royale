@@ -10,6 +10,7 @@ import { sendHostAlert, type HostAlertEnv } from './hostAlertService';
 import { handleAssistant, handleSearch, handleSimilar } from './assistant';
 import { handleSignals } from './signals';
 import { handleHostAssist } from './hostAssist';
+import { handleCreateOrder } from './orderService';
 import { VISION_MODEL } from './models';
 
 interface Env extends NotifyEnv, HostAlertEnv {
@@ -22,6 +23,8 @@ interface Env extends NotifyEnv, HostAlertEnv {
   FIREBASE_PROJECT_ID: string;
   DEVELOPER_EMAILS: string;
   OWNER_EMAILS?: string;
+  /** Secret: the shop's Firebase service-account key (JSON). Needed for server-side orders. */
+  FIREBASE_SERVICE_ACCOUNT?: string;
 }
 
 const MAX_IMAGE_CHARS = 2_500_000; // about 1.8 MB of image data
@@ -217,6 +220,7 @@ export default {
     const claims = await verifyFirebaseToken(request, env.FIREBASE_PROJECT_ID);
     if (!claims) return json({ ok: false, error: 'Please sign in again.' }, 401);
 
+    if (url.pathname === '/api/create-order' && request.method === 'POST') return handleCreateOrder(request, env, claims.sub);
     if (url.pathname === '/api/read-proof' && request.method === 'POST') return readProof(request, env, claims.sub);
     if (url.pathname === '/api/notify' && request.method === 'POST') return notify(request, env, claims);
     if (url.pathname === '/api/host-assist' && request.method === 'POST') {

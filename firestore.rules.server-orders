@@ -1,0 +1,265 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // A Google account with a verified email (hosts, developer, and customers who signed in with Google).
+    function signedIn() {
+      return request.auth != null && request.auth.token.get('email_verified', false) == true;
+    }
+
+    // Any session, including guest customers who ordered without an account.
+    function hasSession() {
+      return request.auth != null;
+    }
+
+    // EDIT THESE TWO LISTS ONLY. They must match VITE_DEVELOPER_EMAILS / VITE_OWNER_EMAILS
+    // (run `npm run check:config` to verify). Use lower-case emails.
+    function developerEmails() {
+      return ['allinoneaideveloper2026@gmail.com'];
+    }
+
+    function ownerEmails() {
+      return ['owner@malaroyale.com'];
+    }
+
+    function isDeveloper() {
+      return signedIn() && request.auth.token.email in developerEmails();
+    }
+
+    // A host record can be switched off by the developer without deleting it (active == false).
+    function hostIsActive() {
+      return get(/databases/$(database)/documents/hostAccess/$(request.auth.token.email)).data.get('active', true) == true;
+    }
+
+    function isOwner() {
+      return signedIn() && (
+        request.auth.token.email in ownerEmails() ||
+        (exists(/databases/$(database)/documents/hostAccess/$(request.auth.token.email)) && hostIsActive())
+      );
+    }
+
+    function isStaff() {
+      return isDeveloper() || isOwner();
+    }
+
+    // The customer's profile: Customer ID (never changes), Gmail, name and WhatsApp number.
+    match /customers/{userId} {
+      allow read: if (signedIn() && request.auth.uid == userId) || isStaff();
+      allow create: if signedIn() && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['customerId', 'gmail', 'name', 'whatsappNumber', 'createdAt', 'updatedAt'])
+        && request.resource.data.customerId.matches('^CUST-[A-Z0-9]{8}$')
+        && request.resource.data.gmail == request.auth.token.email;
+      allow update: if signedIn() && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['customerId', 'gmail', 'name', 'whatsappNumber', 'createdAt', 'updatedAt'])
+        && request.resource.data.customerId == resource.data.customerId
+        && request.resource.data.gmail == resource.data.gmail
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.whatsappNumber is string && request.resource.data.whatsappNumber.size() <= 15;
+      allow delete: if false;
+    }
+
+    // Reserves each Customer ID so it can only belong to one person.
+    match /customerIds/{customerId} {
+      allow get: if signedIn();
+      allow create: if signedIn() && customerId.matches('^CUST-[A-Z0-9]{8}$')
+        && request.resource.data.keys().hasOnly(['uid', 'at'])
+        && request.resource.data.uid == request.auth.uid;
+      allow list, update, delete: if false;
+    }
+
+    // Kuchu designs that sarees can be tagged with. Everyone can read; only staff can change.
+    match /kuchu/{kuchuId} {
+      allow read: if true;
+      allow create, update: if isStaff()
+        && request.resource.data.keys().hasOnly(['id', 'name', 'price', 'photos', 'active', 'createdAt'])
+        && request.resource.data.id == kuchuId
+        && kuchuId.matches('^[A-Z0-9]{2,12}$')
+        && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 60
+        && request.resource.data.price is number && request.resource.data.price > 0 && request.resource.data.price <= 100000
+        && request.resource.data.photos is list && request.resource.data.photos.size() <= 8
+        && request.resource.data.active is bool;
+      allow delete: if isStaff();
+    }
+
+    match /products/{productId} {
+      allow read: if true;
+      allow create, delete: if isStaff();
+      // Staff can change anything. A customer may only LOWER the quantity, by at most 10, and only in the
+      // same write that creates their own brand-new order (this is how stock is blocked when an order is placed).
+      // Stock is changed by staff, or by the shop's server when an order is placed.
+      allow update: if isStaff();
+    }
+
+    match /settings/{settingId} {
+      allow read: if true;
+      // The site pages (About, Contact, Terms) can only be edited by the developer.
+      allow write: if isStaff() && settingId != 'pages';
+    }
+
+    match /settings/pages {
+      allow read: if true;
+      allow write: if isDeveloper()
+        && request.resource.data.keys().hasOnly(['about', 'contact', 'terms', 'updatedAt'])
+        && request.resource.data.about.body.size() <= 12000
+        && request.resource.data.contact.body.size() <= 12000
+        && request.resource.data.terms.body.size() <= 20000;
+    }
+
+    match /orders/{orderId} {
+      // Orders are created only by the shop's server (Worker route /api/create-order), never by a browser.
+      allow create: if false;
+      allow read: if isStaff() || (hasSession() && resource.data.userId == request.auth.uid);
+      allow update: if isStaff() || (
+        hasSession()
+        && resource.data.userId == request.auth.uid
+        && resource.data.get('courierBill', null) != null
+        && resource.data.get('courierPayment', null) == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['courierPayment', 'updatedAt'])
+        && request.resource.data.courierPayment.keys().hasOnly(['paymentId', 'kind', 'amount', 'utr', 'screenshotUrl', 'verified', 'submittedAt'])
+        && request.resource.data.courierPayment.kind == 'COURIER'
+        && request.resource.data.courierPayment.amount == resource.data.courierBill.amount
+        && request.resource.data.courierPayment.utr.matches('^[0-9]{12}$')
+        && request.resource.data.courierPayment.verified == false
+        && request.resource.data.courierPayment.screenshotUrl is string
+        && (
+          request.resource.data.courierPayment.screenshotUrl == ''
+          || request.resource.data.courierPayment.screenshotUrl.matches('^https://res[.]cloudinary[.]com/.+')
+        )
+        && request.resource.data.courierPayment.submittedAt is string
+      ) || (
+        // After the host cancels an order, the customer may add where the refund should go (once).
+        hasSession()
+        && resource.data.userId == request.auth.uid
+        && (resource.data.stage == 'NOT_ACCEPTED' || resource.data.get('refundDue', 0) > 0)
+        && resource.data.get('refundDetails', null) == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['refundDetails', 'updatedAt'])
+        && request.resource.data.refundDetails.keys().hasOnly(['method', 'value', 'submittedAt'])
+        && request.resource.data.refundDetails.submittedAt is string
+        && request.resource.data.refundDetails.value is string
+        && (
+          (request.resource.data.refundDetails.method == 'UPI_PHONE'
+            && request.resource.data.refundDetails.value.matches('^[6-9][0-9]{9}$'))
+          || (request.resource.data.refundDetails.method == 'UPI_ID'
+            && request.resource.data.refundDetails.value.matches('^[A-Za-z0-9._-]{2,64}@[A-Za-z][A-Za-z0-9]{1,30}$'))
+        )
+      );
+      // Only the developer can remove an order record for good (hosts hide it instead).
+      allow delete: if isDeveloper();
+    }
+
+    match /paymentReferences/{referenceId} {
+      allow get: if hasSession() && (
+        resource == null || resource.data.userId == request.auth.uid || isStaff()
+      );
+      allow list: if false;
+      allow create, update, delete: if false; // written only by the shop's server
+    }
+
+    // Customer enquiries from the website chat form. Only staff can read or manage them.
+    match /enquiries/{enquiryId} {
+      allow create: if hasSession()
+        && request.resource.data.keys().hasOnly(['userId', 'name', 'phone', 'message', 'productId', 'productName', 'kind', 'orderId', 'issueType', 'status', 'createdAt'])
+        && request.resource.data.keys().hasAll(['userId', 'name', 'phone', 'message', 'status', 'createdAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'NEW'
+        // A payment report must point at one of the customer's own orders.
+        && (!('orderId' in request.resource.data) || (
+          request.resource.data.kind == 'PAYMENT_ISSUE'
+          && request.resource.data.orderId is string
+          && request.resource.data.get('issueType', '') is string
+          && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.userId == request.auth.uid
+        ))
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.phone is string
+        && request.resource.data.phone.matches('^[0-9]{10,15}$')
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0
+        && request.resource.data.message.size() <= 1000
+        && request.resource.data.createdAt is string
+        && (!('productName' in request.resource.data) || request.resource.data.productName.size() <= 120);
+      allow read, update, delete: if isStaff();
+    }
+
+    // Private host data (the assistant's learned preferences). Staff only.
+    match /hostPrivate/{docId} {
+      allow read, write: if isStaff();
+    }
+
+    // Customer feedback from the About page. Only staff can read or manage it.
+    match /feedback/{feedbackId} {
+      allow create: if hasSession()
+        && request.resource.data.keys().hasOnly(['userId', 'name', 'text', 'sentiment', 'category', 'confidence', 'language', 'status', 'createdAt'])
+        && request.resource.data.keys().hasAll(['userId', 'text', 'sentiment', 'category', 'confidence', 'language', 'status', 'createdAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'NEW'
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 200
+        && request.resource.data.sentiment in ['POSITIVE', 'NEGATIVE', 'SUGGESTION', 'NEUTRAL']
+        && request.resource.data.category is string
+        && request.resource.data.category.size() <= 40
+        && request.resource.data.confidence is number
+        && request.resource.data.language is string
+        && request.resource.data.createdAt is string
+        && (!('name' in request.resource.data) || request.resource.data.name.size() <= 80);
+      allow read, update, delete: if isStaff();
+    }
+
+    match /hostAccess/{email} {
+      allow get: if isStaff() || (signedIn() && request.auth.token.email == email);
+      allow list: if isDeveloper();
+      allow create, update: if isDeveloper()
+        && request.resource.data.email == email
+        && request.resource.data.keys().hasOnly(['email', 'hostId', 'nickname', 'active', 'createdAt', 'createdBy'])
+        && request.resource.data.get('active', true) is bool
+        && request.resource.data.get('hostId', '') is string
+        && request.resource.data.get('hostId', '').size() <= 24
+        && request.resource.data.get('nickname', '') is string
+        && request.resource.data.get('nickname', '').size() <= 30;
+      allow delete: if isDeveloper();
+    }
+
+    // Anonymous shopper signals (searches, views, bag adds), written by the Worker in batches. Only staff can read them.
+    match /signals/{signalId} {
+      allow create: if hasSession()
+        && request.resource.data.keys().hasOnly(['day', 'sid', 'events', 'at'])
+        && request.resource.data.day is string && request.resource.data.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.sid is string && request.resource.data.sid.size() <= 32
+        && request.resource.data.events is list && request.resource.data.events.size() <= 40;
+      allow read: if isStaff();
+      allow update: if false;
+      allow delete: if isDeveloper();
+    }
+
+    // One record per order and message type, so a customer is never sent the same message twice.
+    // The Worker creates it with the caller's own token, so these rules apply.
+    match /notificationLog/{entryId} {
+      allow create: if isStaff()
+        || (signedIn()
+          && request.resource.data.event == 'ORDER_PLACED'
+          && request.resource.data.orderId is string
+          && entryId == request.resource.data.orderId + '_ORDER_PLACED'
+          && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.userId == request.auth.uid);
+      allow read: if isStaff();
+      allow update, delete: if false;
+    }
+
+    // Who did what, and when. Anyone on the staff can add an entry about their own action; nobody can change or remove one.
+    match /auditLog/{entryId} {
+      allow create: if isStaff()
+        && request.resource.data.keys().hasOnly(['at', 'serverAt', 'actorEmail', 'actorHostId', 'actorNickname', 'action', 'targetType', 'targetId', 'summary'])
+        && request.resource.data.actorEmail == request.auth.token.email
+        && request.resource.data.serverAt == request.time
+        && request.resource.data.action is string && request.resource.data.action.size() <= 60
+        && request.resource.data.summary is string && request.resource.data.summary.size() <= 200;
+      allow read: if isDeveloper();
+      allow update, delete: if false;
+    }
+
+    // Saved addresses need a Google account so they follow the customer across devices.
+    match /users/{userId}/addresses/{addressId} {
+      allow read, write: if signedIn() && request.auth.uid == userId;
+    }
+  }
+}

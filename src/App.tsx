@@ -46,6 +46,7 @@ import { acceptedTotal, activeLines, isLineRejected } from './domain/orderItems'
 import OrderLines from './components/orders/OrderLines';
 import { colorsFromPhoto } from './app/photoColors';
 import { orderPriceProblems } from './domain/orderCheck';
+import { createOrderViaServer } from './app/serverOrder';
 import ToggleSwitch from './components/host/ToggleSwitch';
 import { setCloudCourierSkipped, undoCloudDeliveryConfirmation, undoCloudItemPaymentVerification, reopenCloudOrder, saveShippingConfig, subscribeShippingConfig, holdCloudOrder, releaseCloudOrderHold, saveUpiSettings, uploadPaymentProof, cacheProducts, refreshProductsFresh, fetchCheckoutQrFresh, resetAiMemory, submitRefundDetails, attachCloudCourierBill, checkDeliveryPincode, createCloudOrder, confirmCloudOrderDelivery, deleteCloudDeliveryAddress, deleteEnquiry, deleteFeedback, deleteProduct, isAuthorizedHost, isConfiguredDeveloper, isConfiguredOwner, markCloudOrderNotAccepted, markCloudOrderDelivered, publishProduct, saveCloudDeliveryAddress, saveAiMemory, saveCategories, saveCloudParcelDetails, saveContactSettings, saveOrderMessage, setEnquiryStatus, setFeedbackStatus, subscribeAiMemory, subscribeCategories, subscribeContactSettings, subscribeFeedback, subscribeCheckoutQr, subscribeEnquiries, subscribeSavedAddresses, subscribeOrders, subscribeProducts, submitCloudOrderForDispatch, submitCloudCourierPayment, submitEnquiry, submitFeedback, updateOrderDelivery, updateProduct, uploadCheckoutQr, uploadProductMedia, verifyCloudPayment } from './domain/firestoreStore';
 import { INITIAL_CATALOG, LOGO_URL, DEFAULT_CATEGORIES, NEW_CATEGORY_VALUE, unitPrice, effectiveStatus, isPurchasable, maxOrderable, linkButtonStyle, STATUS_LABELS, STATUS_COLORS, mediaButtonStyle, whatsAppLink, type HostOrderTab, type HostTab, type SortKey, type CartLine } from './app/shared';
@@ -1716,8 +1717,15 @@ export default function App() {
         street: [address.houseNameOrNumber, address.street1, address.street2].filter(Boolean).join(', '),
         consentTimestamp: new Date().toISOString(),
       };
+      const serverBody = {
+        items: cart.map(line => ({ productId: line.product.id, quantity: line.quantity, ...(line.kuchu ? { kuchuId: line.kuchu.id } : {}) })),
+        expectedTotal: payableTotal, discountAmount: discountApplied?.amount || 0, address: deliveryAddress,
+        courierNoticeAccepted: courierPolicyAccepted, utr: utr.trim(), screenshotUrl: proofUrl, proofFingerprint,
+        proofCheck: proofCheck ? (({ blocking: _ignored, ...storable }) => storable)(proofCheck) : undefined,
+        consent: { email: contactEmail, whatsapp: address.phone, consentEmail, consentWhatsapp, consentPromos },
+      };
       const order = firebaseConfigured
-        ? await createCloudOrder(
+        ? (await createOrderViaServer(serverBody)) ?? await createCloudOrder(
           customerUid,
           orderItems,
           payableTotal,
