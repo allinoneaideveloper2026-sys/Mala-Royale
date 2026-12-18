@@ -47,7 +47,7 @@ import OrderLines from './components/orders/OrderLines';
 import { colorsFromPhoto } from './app/photoColors';
 import { orderPriceProblems } from './domain/orderCheck';
 import ToggleSwitch from './components/host/ToggleSwitch';
-import { undoCloudDeliveryConfirmation, undoCloudItemPaymentVerification, reopenCloudOrder, saveShippingConfig, subscribeShippingConfig, holdCloudOrder, releaseCloudOrderHold, saveUpiSettings, uploadPaymentProof, cacheProducts, refreshProductsFresh, fetchCheckoutQrFresh, resetAiMemory, submitRefundDetails, attachCloudCourierBill, checkDeliveryPincode, createCloudOrder, confirmCloudOrderDelivery, deleteCloudDeliveryAddress, deleteEnquiry, deleteFeedback, deleteProduct, isAuthorizedHost, isConfiguredDeveloper, isConfiguredOwner, markCloudOrderNotAccepted, markCloudOrderDelivered, publishProduct, saveCloudDeliveryAddress, saveAiMemory, saveCategories, saveCloudParcelDetails, saveContactSettings, saveOrderMessage, setEnquiryStatus, setFeedbackStatus, subscribeAiMemory, subscribeCategories, subscribeContactSettings, subscribeFeedback, subscribeCheckoutQr, subscribeEnquiries, subscribeSavedAddresses, subscribeOrders, subscribeProducts, submitCloudOrderForDispatch, submitCloudCourierPayment, submitEnquiry, submitFeedback, updateOrderDelivery, updateProduct, uploadCheckoutQr, uploadProductMedia, verifyCloudPayment } from './domain/firestoreStore';
+import { setCloudCourierSkipped, undoCloudDeliveryConfirmation, undoCloudItemPaymentVerification, reopenCloudOrder, saveShippingConfig, subscribeShippingConfig, holdCloudOrder, releaseCloudOrderHold, saveUpiSettings, uploadPaymentProof, cacheProducts, refreshProductsFresh, fetchCheckoutQrFresh, resetAiMemory, submitRefundDetails, attachCloudCourierBill, checkDeliveryPincode, createCloudOrder, confirmCloudOrderDelivery, deleteCloudDeliveryAddress, deleteEnquiry, deleteFeedback, deleteProduct, isAuthorizedHost, isConfiguredDeveloper, isConfiguredOwner, markCloudOrderNotAccepted, markCloudOrderDelivered, publishProduct, saveCloudDeliveryAddress, saveAiMemory, saveCategories, saveCloudParcelDetails, saveContactSettings, saveOrderMessage, setEnquiryStatus, setFeedbackStatus, subscribeAiMemory, subscribeCategories, subscribeContactSettings, subscribeFeedback, subscribeCheckoutQr, subscribeEnquiries, subscribeSavedAddresses, subscribeOrders, subscribeProducts, submitCloudOrderForDispatch, submitCloudCourierPayment, submitEnquiry, submitFeedback, updateOrderDelivery, updateProduct, uploadCheckoutQr, uploadProductMedia, verifyCloudPayment } from './domain/firestoreStore';
 import { INITIAL_CATALOG, LOGO_URL, DEFAULT_CATEGORIES, NEW_CATEGORY_VALUE, unitPrice, effectiveStatus, isPurchasable, maxOrderable, linkButtonStyle, STATUS_LABELS, STATUS_COLORS, mediaButtonStyle, whatsAppLink, type HostOrderTab, type HostTab, type SortKey, type CartLine } from './app/shared';
 import { WhatsAppIcon, GoogleSignInButton } from './components/common/icons';
 import ProductManagerRow from './components/host/ProductManagerRow';
@@ -106,6 +106,7 @@ export default function App() {
   const [kuchuInfoOpen, setKuchuInfoOpen] = useState(false);
   const [sortBy, setSortBy] = useState<SortKey>('featured');
   const [onlyInStock, setOnlyInStock] = useState(false);
+  const [priceBand, setPriceBand] = useState('');
   const [onlyOffers, setOnlyOffers] = useState(false);
   const [hostTab, setHostTab] = useState<HostTab>('ORDERS');
   const [customCategories, setCustomCategories] = useState<string[]>([]);
@@ -114,7 +115,6 @@ export default function App() {
   const [paymentQrUpdatedAt, setPaymentQrUpdatedAt] = useState('');
   const [shippingConfig, setShippingConfig] = useState<ShippingConfig>(DEFAULT_SHIPPING);
   const [prefixDraft, setPrefixDraft] = useState('560');
-  const [forceCourier, setForceCourier] = useState<Record<string, boolean>>({});
   const [upiId, setUpiId] = useState('');
   const [payeeName, setPayeeName] = useState('');
   const [upiDraft, setUpiDraft] = useState('');
@@ -1845,6 +1845,15 @@ export default function App() {
     } catch (error) { setSyncError(error instanceof Error ? error.message : 'Could not undo.'); }
   };
 
+  const handleToggleCourierSkip = async (order: Order, skip: boolean) => {
+    if (!(await askAccept(skip ? `Skip the courier charge for ${order.orderId}?` : `Charge courier for ${order.orderId} again?`, skip ? 'The customer will not be asked to pay a courier charge. Any unpaid courier bill is removed.' : 'You can add a courier bill again.', skip ? 'Skip charge' : 'Charge again'))) return;
+    try {
+      if (!firebaseConfigured) throw new Error('This is available only with the live database.');
+      await setCloudCourierSkipped(order.orderId, skip, firebaseUser?.email || userEmail);
+      audit(skip ? 'COURIER_CHARGE_SKIPPED' : 'COURIER_CHARGE_RESTORED', 'order', order.orderId, skip ? 'Skipped courier charge' : 'Courier charge switched back on');
+    } catch (error) { setSyncError(error instanceof Error ? error.message : 'Could not change the courier charge.'); }
+  };
+
   const handleReopenOrder = async (orderId: string) => {
     try {
       if (!firebaseConfigured) throw new Error('Undo is available only with the live database.');
@@ -2099,6 +2108,7 @@ export default function App() {
     }
     if (colorFilter) list = list.filter(product => product.color === colorFilter);
     if (kuchuOnly) list = list.filter(hasKuchu);
+    if (priceBand) { const [low, high] = priceBand.split('-').map(Number); list = list.filter(product => unitPrice(product) >= low && unitPrice(product) < high); }
     if (wishOnly) list = list.filter(product => wishlist.has(product.id));
     if (onlyInStock) list = list.filter(isPurchasable);
     if (onlyOffers) list = list.filter(product => discountPercent(product) > 0);
@@ -2132,7 +2142,26 @@ export default function App() {
     ? similarIds.map(id => products.find(product => product.id === id)).filter((product): product is Product => Boolean(product) && isPurchasable(product as Product)).slice(0, 8)
     : viewRelatedByCategory;
   const recentProducts = recent.ids.map(id => products.find(product => product.id === id)).filter((product): product is Product => Boolean(product) && isPurchasable(product as Product)).slice(0, 10);
+  const newArrivals = [...products].filter(product => product.createdAt && isPurchasable(product)).sort((x, y) => String(y.createdAt).localeCompare(String(x.createdAt))).slice(0, 10);
   const popularProducts = popularList.map(id => products.find(product => product.id === id)).filter((product): product is Product => Boolean(product) && isPurchasable(product as Product)).slice(0, 8);
+
+  // Product data for search engines, present only while a product is open.
+  useEffect(() => {
+    const old = document.getElementById('mr-ld');
+    if (old) old.remove();
+    const shown = products.find(product => product.id === viewProductId);
+    if (!shown) return undefined;
+    const script = document.createElement('script');
+    script.id = 'mr-ld';
+    script.type = 'application/ld+json';
+    script.textContent = JSON.stringify({
+      '@context': 'https://schema.org', '@type': 'Product', name: shown.name, image: shown.image, description: shown.description,
+      ...(shown.itemCode ? { sku: shown.itemCode } : {}), brand: { '@type': 'Brand', name: 'Mala Royale' },
+      offers: { '@type': 'Offer', priceCurrency: 'INR', price: unitPrice(shown), availability: isPurchasable(shown) ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' },
+    });
+    document.head.appendChild(script);
+    return () => { script.remove(); };
+  }, [viewProductId, products]);
 
   // Record what the shopper looks at (anonymous) and remember it for "Recently viewed".
   useEffect(() => {
@@ -2220,7 +2249,7 @@ export default function App() {
       <SiteHeader
         links={isStaff ? [{ label: sitePages.about.title, onClick: () => setPageView('about') }, { label: sitePages.contact.title, onClick: () => setPageView('contact') }] : []}
         account={{ signedIn: Boolean(googleUser), label: googleUser ? (customerProfile?.name || googleUser.email || tr('Profile')) : tr('Sign in'), text: isStaff && googleUser ? tr('Sign out') : undefined, onClick: () => { if (firebaseLoading) return; if (!googleUser) void handleGoogleSignIn(); else if (isStaff) void handleSignOut(); else setProfileOpen(true); } }}
-        onHome={() => { setCustomerTab('SHOP'); withViewTransition(() => { setCategoryFilter('All'); setWishOnly(false); setKuchuOnly(false); setColorFilter(''); setSearchText(''); }); }}
+        onHome={() => { setCustomerTab('SHOP'); withViewTransition(() => { setCategoryFilter('All'); setWishOnly(false); setKuchuOnly(false); setPriceBand(''); setColorFilter(''); setSearchText(''); }); }}
         search={searchText}
         onSearch={value => { setCustomerTab('SHOP'); setSearchText(value); }}
         wishlistCount={wishlist.ids.length}
@@ -2745,10 +2774,8 @@ export default function App() {
                       )}
                     </div>
                   )}
-                  {hostOrderTab === 'ACTIVE' && (!ord.courierWaived || ord.courierBill || forceCourier[ord.orderId]) && <CourierBillForm key={`${ord.orderId}-${ord.courierBill?.billId || 'new'}`} order={ord} onSave={handleCourierReceipt} />}
-                  {hostOrderTab === 'ACTIVE' && ord.courierWaived && !ord.courierBill && !forceCourier[ord.orderId] && (
-                    <button type="button" onClick={() => setForceCourier(current => ({ ...current, [ord.orderId]: true }))} style={{ margin: '0.4rem 0', cursor: 'pointer' }}>Add a courier charge anyway</button>
-                  )}
+                  {hostOrderTab === 'ACTIVE' && !ord.courierPayment?.verified && <ToggleSwitch checked={Boolean(ord.courierWaived)} label={ord.courierWaived ? 'Courier charge skipped (switch off to charge)' : 'Skip courier charge for this order'} onChange={next => handleToggleCourierSkip(ord, next)} />}
+                  {hostOrderTab === 'ACTIVE' && !ord.courierWaived && <CourierBillForm key={`${ord.orderId}-${ord.courierBill?.billId || 'new'}`} order={ord} onSave={handleCourierReceipt} />}
                   <h4 className="mr-host-step">5. Dispatch and delivery</h4>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.8rem' }}>
                     {hostOrderTab === 'ACTIVE' && <button type="button" disabled={!canDispatch} onClick={() => void handleDispatch(ord.orderId)} style={{ backgroundColor: 'var(--mr-primary)', color: '#fff', border: 'none', padding: '0.45rem 0.8rem', borderRadius: '4px', cursor: canDispatch ? 'pointer' : 'not-allowed' }}>{t.markDispatched}</button>}
@@ -2810,6 +2837,7 @@ export default function App() {
               <>
             {(categoryTiles.length >= 2 || kuchuCount > 0) && <CategoryTiles kuchu={{ count: kuchuCount, active: kuchuOnly, onOpen: () => { if (kuchuOnly) setKuchuOnly(false); else showKuchuSarees(); } }} tiles={categoryTiles} active={categoryFilter} onSelect={name => { withViewTransition(() => setCategoryFilter(categoryFilter === name ? 'All' : name)); scrollToCatalog(); }} tr={tr} />}
             <ColorRow colors={colorTiles} active={colorFilter} onSelect={name => { withViewTransition(() => setColorFilter(name)); if (name) scrollToCatalog(); }} tr={tr} />
+            {!searchText && !wishOnly && newArrivals.length >= 3 && <ProductRail title={tr('New arrivals')} products={newArrivals} onOpen={id => setViewProductId(id)} />}
             {!searchText && !wishOnly && <ProductRail title={tr('Popular right now')} products={popularProducts} onOpen={id => setViewProductId(id)} />}
             {!searchText && !wishOnly && <ProductRail title={tr('Recently viewed')} products={recentProducts} onOpen={id => setViewProductId(id)} />}
             <StoryShowcase products={products} onSelect={product => focusProduct(product.id)} />
@@ -2830,6 +2858,13 @@ export default function App() {
               {searchText && <button type="button" className="mr-chip" aria-pressed="true" onClick={() => setSearchText('')}>{smartSearch.mode === 'smart' ? '✨ ' : ''}“{searchText}” ×</button>}
               <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', marginLeft: 'auto' }}>
                 {tr('Sort by')}
+                <select aria-label={tr('Price')} value={priceBand} onChange={event => withViewTransition(() => setPriceBand(event.target.value))} style={{ padding: '0.4rem', borderRadius: '8px', border: '1px solid var(--mr-line, #ddd)' }}>
+                  <option value="">{tr('Any price')}</option>
+                  <option value="0-2000">{tr('Under ₹2,000')}</option>
+                  <option value="2000-5000">₹2,000 – ₹5,000</option>
+                  <option value="5000-10000">₹5,000 – ₹10,000</option>
+                  <option value="10000-100000000">{tr('Above ₹10,000')}</option>
+                </select>
                 <select value={sortBy} onChange={event => withViewTransition(() => setSortBy(event.target.value as SortKey))} style={{ padding: '0.4rem', borderRadius: '8px', border: '1px solid var(--mr-line)' }}>
                   <option value="featured">{tr('Featured')}</option>
                   <option value="newest">{tr('Newest first')}</option>
@@ -2840,8 +2875,8 @@ export default function App() {
                 </select>
               </label>
               <span style={{ color: '#777', fontSize: '0.85rem' }}>{tr(filteredProducts.length === 1 ? '{count} item' : '{count} items', { count: filteredProducts.length })}</span>
-              {(categoryFilter !== 'All' || onlyInStock || onlyOffers || wishOnly || kuchuOnly || colorFilter || searchText || sortBy !== 'featured') && (
-                <button type="button" className="mr-chip" onClick={() => withViewTransition(() => { setCategoryFilter('All'); setOnlyInStock(false); setOnlyOffers(false); setWishOnly(false); setKuchuOnly(false); setColorFilter(''); setSearchText(''); setSortBy('featured'); })}>{tr('Clear all')}</button>
+              {(categoryFilter !== 'All' || onlyInStock || onlyOffers || wishOnly || kuchuOnly || priceBand || colorFilter || searchText || sortBy !== 'featured') && (
+                <button type="button" className="mr-chip" onClick={() => withViewTransition(() => { setCategoryFilter('All'); setOnlyInStock(false); setOnlyOffers(false); setWishOnly(false); setKuchuOnly(false); setPriceBand(''); setColorFilter(''); setSearchText(''); setSortBy('featured'); })}>{tr('Clear all')}</button>
               )}
               {cartCount > 0 && <button type="button" className="mr-btn" onClick={() => setIsCartOpen(true)} style={{ padding: '0.45rem 1.1rem', fontSize: '0.85rem' }}>{tr(cartCount === 1 ? 'View cart · {count} item · ₹{total}' : 'View cart · {count} items · ₹{total}', { count: cartCount, total: cartTotal })}</button>}
             </div>}
@@ -3024,6 +3059,7 @@ export default function App() {
                   <button onClick={() => setIsCheckoutOpen(false)} style={{ position: 'absolute', top: '15px', right: '15px', border: 'none', background: 'none', fontSize: '1.2rem', cursor: 'pointer' }}>✕</button>
 
                   <h2 style={{ color: 'var(--mr-primary)', marginTop: 0 }}>{tr('Checkout')}</h2>
+                  <ol className="mr-steps" aria-label={tr('Checkout steps')}><li>{tr('1. Address')}</li><li>{tr('2. Pay by UPI')}</li><li>{tr('3. Upload receipt and UTR')}</li></ol>
 
                   {/* Order Summary */}
                   <div style={{ backgroundColor: 'var(--mr-tint)', padding: '0.8rem', borderRadius: '6px', marginBottom: '1.2rem', fontSize: '0.9rem' }}>
@@ -3346,6 +3382,7 @@ export default function App() {
           }}
           onToggleWish={() => toggleWish(viewProduct.id)}
           onShare={() => shareProduct(viewProduct)}
+          enquiryLink={hostWhatsApp ? whatsAppLink(hostWhatsApp, `Hello Mala Royale, I would like to ask about ${viewProduct.name}${viewProduct.itemCode ? ` (${viewProduct.itemCode})` : ''}: ${window.location.origin}${window.location.pathname}#product=${encodeURIComponent(viewProduct.id)}`) : ''}
           onClose={() => setViewProductId(null)}
           onView={() => trackProductView(viewProduct.id, viewProduct.category)}
           courierFor={pin => evaluateCourierRules({ items: [{ quantity: 1 }], pincode: pin, userId: customerKey, recentOrders: isStaff ? [] : activeOrders, config: shippingConfig, now: Date.now() })}

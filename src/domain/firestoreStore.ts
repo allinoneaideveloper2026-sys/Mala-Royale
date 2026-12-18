@@ -1297,3 +1297,27 @@ export async function reopenCloudOrder(orderId: string): Promise<void> {
     updates.forEach(update => transaction.update(update.ref, { quantity: update.quantity }));
   });
 }
+
+// The host skips (or brings back) the courier charge for one order, whatever the automatic rule decided.
+export async function setCloudCourierSkipped(orderId: string, skip: boolean, email: string): Promise<void> {
+  const db = requireFirestore();
+  const orderRef = doc(db, 'orders', orderId);
+  await runTransaction(db, async transaction => {
+    const snapshot = await transaction.get(orderRef);
+    if (!snapshot.exists()) throw new Error('Order not found.');
+    const order = snapshot.data() as Order;
+    if (['NOT_ACCEPTED', 'CANCELLED', 'DELIVERED', 'SUBMITTED_FOR_DISPATCH'].includes(order.stage)) throw new Error('This order has moved on and cannot be changed.');
+    const now = new Date().toISOString();
+    if (!skip) {
+      transaction.update(orderRef, { courierWaived: false, courierRuleReason: `Courier charge switched back on by ${email}.`, updatedAt: now });
+      return;
+    }
+    if (order.courierPayment?.verified) throw new Error('The customer has already paid the courier charge, so it cannot be skipped.');
+    transaction.update(orderRef, {
+      courierWaived: true, courierRuleReason: `Courier charge skipped by ${email}.`,
+      courierBill: deleteField(), courierPayment: deleteField(),
+      ...(order.courierBill ? { stage: order.itemPayment?.verified ? 'ITEM_PAYMENT_VERIFIED' : 'ORDER_RECEIVED' } : {}),
+      updatedAt: now,
+    });
+  });
+}
