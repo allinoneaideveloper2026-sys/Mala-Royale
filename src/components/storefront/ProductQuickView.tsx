@@ -1,3 +1,4 @@
+import { colorLabel } from '../../domain/itemCode';
 import React, { useEffect, useRef, useState } from 'react';
 import type { KuchuDesign, PincodeCheck, Product } from '../../domain/types';
 import type { CourierDecision } from '../../domain/shipping';
@@ -112,12 +113,12 @@ export default function ProductQuickView({
 
             {variants.length > 1 && (
               <>
-                <div style={{ fontWeight: 600, fontSize: '0.85rem', marginTop: '0.6rem' }}>{tr('Colour')}: <span style={{ fontWeight: 400 }}>{product.color || '-'}</span></div>
+                <div style={{ fontWeight: 600, fontSize: '0.85rem', marginTop: '0.6rem' }}>{tr('Colour')}: <span style={{ fontWeight: 400 }}>{product.color ? colorLabel(product.color) : '-'}</span></div>
                 <div className="mr-swatch-row" role="group" aria-label={tr('Colours')}>
                   {variants.map(variant => {
                     const swatch = PALETTE.find(option => option.code === variant.colorCode || option.name === variant.color);
                     return (
-                      <button key={variant.id} type="button" className="mr-swatch" aria-pressed={variant.id === product.id} onClick={() => onVariant(variant.id)} style={{ opacity: isPurchasable(variant) ? 1 : 0.55 }} title={isPurchasable(variant) ? variant.color : `${variant.color} (${tr('not available')})`}>
+                      <button key={variant.id} type="button" className="mr-swatch" aria-pressed={variant.id === product.id} onClick={() => onVariant(variant.id)} style={{ opacity: isPurchasable(variant) ? 1 : 0.55 }} title={isPurchasable(variant) ? colorLabel(variant.color || '') : `${colorLabel(variant.color || '')} (${tr('not available')})`}>
                         <i style={{ background: swatch?.hex || '#ddd' }} />{variant.color || variant.name}
                       </button>
                     );

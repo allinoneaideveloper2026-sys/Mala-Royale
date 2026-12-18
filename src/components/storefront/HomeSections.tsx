@@ -1,3 +1,4 @@
+import { colorLabel } from '../../domain/itemCode';
 import React from 'react';
 
 /** Full-width banner with the brand artwork and two shortcuts. */
@@ -90,7 +91,7 @@ export function ColorRow({ colors, active, onSelect, tr }: { colors: ColorTile[]
         {colors.map(color => (
           <button key={color.name} type="button" className="mr-color" aria-pressed={active === color.name} onClick={() => onSelect(active === color.name ? '' : color.name)}>
             <span className="mr-color-dot" style={{ background: color.hex }} />
-            {tr(color.name)}
+            {tr(colorLabel(color.name))}
           </button>
         ))}
       </div>

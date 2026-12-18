@@ -365,9 +365,28 @@ body { background: radial-gradient(1200px 500px at 50% -80px, rgba(217,189,131,.
 @media (hover: hover) and (prefers-reduced-motion: no-preference) { .mr-trust-card:hover { transform: perspective(800px) rotateX(5deg) translateY(-6px); box-shadow: 0 24px 40px rgba(16,29,56,.2); } }
 @supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) { .mr-wrap { animation: mr-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; } } }
 
-.mr-steps { display: flex; gap: .5rem; flex-wrap: wrap; list-style: none; margin: 0 0 1rem; padding: 0; }
-.mr-steps li { padding: .35rem .8rem; border-radius: 999px; background: #101D38; color: #D9BD83; font-size: .8rem; font-weight: 600; }
+.mr-co-steps { display: flex; gap: .5rem; flex-wrap: wrap; list-style: none; margin: 0 0 1rem; padding: 0; }
+.mr-co-steps li { padding: .35rem .8rem; border-radius: 999px; background: #101D38; color: #D9BD83; font-size: .8rem; font-weight: 600; }
 /* Home banner: the picture stays whole, and a soft copy of it fills the full screen width behind it. */
 .mr-hero { position: relative; overflow: hidden; isolation: isolate; }
 .mr-hero::before { content: ''; position: absolute; inset: -60px; z-index: -1; background: url('/brand/hero-banner.webp') center / cover no-repeat; filter: blur(34px) brightness(.55) saturate(1.2); transform: scale(1.1); }
 .mr-hero img { max-width: min(900px, 94%); }
+
+/* Ordering steps: four compact tiles side by side. */
+.mr-steps { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .9rem; }
+.mr-steps > * { height: 100%; }
+.mr-step { height: 100%; padding: 1rem 1.1rem; border-radius: 18px; }
+.mr-step h4 { font-family: var(--mr-font-display); }
+.mr-step p { font-size: .85rem; }
+
+/* Design fixes from the live screenshots */
+.mr-filterbar { box-shadow: 0 -60px 0 0 #FAF5E9; } /* fills the gap under the header so page text cannot show through */
+.mr-showcase > div { flex: 0 0 150px; width: 150px; }
+.mr-showcase-card { width: 100%; }
+.mr-badge:not(.mr-badge-new) { background: #101D38; color: #D9BD83; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+
+/* Rows centred on wide screens, tidier filter bar, shorter banner */
+.mr-tiles, .mr-colors, .mr-showcase, .mr-rail { justify-content: safe center; }
+.mr-filter-right { display: flex; align-items: center; gap: .6rem; margin-left: auto; flex-wrap: wrap; padding: .25rem .5rem; border-radius: 999px; background: #fff; border: 1px solid #e4dccb; }
+.mr-filter-right select { border: 0 !important; background: transparent; font-weight: 600; cursor: pointer; }
+.mr-hero img { max-width: min(630px, 94%); }

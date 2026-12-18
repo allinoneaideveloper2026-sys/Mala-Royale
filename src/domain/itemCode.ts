@@ -40,6 +40,9 @@ export const PALETTE: PaletteColor[] = [
 
 const clean = (value: string | undefined | null, max: number) => String(value ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, max);
 
+/** "PNK" -> "Pink". Names that are not codes are returned unchanged. */
+export const colorLabel = (value: string): string => PALETTE.find(color => color.code === String(value).trim().toUpperCase())?.name || value;
+
 export const cleanCodePart = (value: string | undefined | null) => clean(value, 8);
 
 /** A short code for a colour name: the palette code when known, otherwise the first three letters. */

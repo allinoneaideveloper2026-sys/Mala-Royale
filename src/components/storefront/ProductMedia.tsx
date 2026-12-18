@@ -1,3 +1,4 @@
+import { colorLabel } from '../../domain/itemCode';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTr } from '../../lang/ui';
@@ -273,7 +274,7 @@ export function MediaLightbox({
               ₹{price}{product.offerPrice ? <s style={{ marginLeft: '0.5rem', fontWeight: 400, color: '#888', fontSize: '0.95rem' }}>₹{product.price}</s> : null}
             </div>
             <div style={{ color: '#555', fontSize: '0.88rem', margin: '0.3rem 0 0.6rem' }}>
-              {[product.category, product.color, product.size].filter(Boolean).join(' · ')}{product.itemCode ? <> · <code>{product.itemCode}</code></> : null}
+              {[product.category, product.color ? colorLabel(product.color) : '', product.size].filter(Boolean).join(' · ')}{product.itemCode ? <> · <code>{product.itemCode}</code></> : null}
             </div>
             <p style={{ margin: 0, lineHeight: 1.55, color: '#333' }}>{product.description}</p>
             {product.details && <ul style={{ margin: '0.6rem 0', paddingLeft: '1.1rem', lineHeight: 1.6, color: '#333' }}>{product.details.split('\n').filter(row => row.trim()).map(row => <li key={row}>{row.trim()}</li>)}</ul>}

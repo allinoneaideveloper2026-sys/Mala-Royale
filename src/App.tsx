@@ -2142,6 +2142,7 @@ export default function App() {
     ? similarIds.map(id => products.find(product => product.id === id)).filter((product): product is Product => Boolean(product) && isPurchasable(product as Product)).slice(0, 8)
     : viewRelatedByCategory;
   const recentProducts = recent.ids.map(id => products.find(product => product.id === id)).filter((product): product is Product => Boolean(product) && isPurchasable(product as Product)).slice(0, 10);
+  // (New arrivals are already part of "Pieces worth a second look".)
   const newArrivals = [...products].filter(product => product.createdAt && isPurchasable(product)).sort((x, y) => String(y.createdAt).localeCompare(String(x.createdAt))).slice(0, 10);
   const popularProducts = popularList.map(id => products.find(product => product.id === id)).filter((product): product is Product => Boolean(product) && isPurchasable(product as Product)).slice(0, 8);
 
@@ -2837,7 +2838,6 @@ export default function App() {
               <>
             {(categoryTiles.length >= 2 || kuchuCount > 0) && <CategoryTiles kuchu={{ count: kuchuCount, active: kuchuOnly, onOpen: () => { if (kuchuOnly) setKuchuOnly(false); else showKuchuSarees(); } }} tiles={categoryTiles} active={categoryFilter} onSelect={name => { withViewTransition(() => setCategoryFilter(categoryFilter === name ? 'All' : name)); scrollToCatalog(); }} tr={tr} />}
             <ColorRow colors={colorTiles} active={colorFilter} onSelect={name => { withViewTransition(() => setColorFilter(name)); if (name) scrollToCatalog(); }} tr={tr} />
-            {!searchText && !wishOnly && newArrivals.length >= 3 && <ProductRail title={tr('New arrivals')} products={newArrivals} onOpen={id => setViewProductId(id)} />}
             {!searchText && !wishOnly && <ProductRail title={tr('Popular right now')} products={popularProducts} onOpen={id => setViewProductId(id)} />}
             {!searchText && !wishOnly && <ProductRail title={tr('Recently viewed')} products={recentProducts} onOpen={id => setViewProductId(id)} />}
             <StoryShowcase products={products} onSelect={product => focusProduct(product.id)} />
@@ -2856,15 +2856,17 @@ export default function App() {
               <button type="button" className="mr-chip" aria-pressed={wishOnly} onClick={() => withViewTransition(() => setWishOnly(current => !current))}>♥ {tr('Saved')} ({wishlist.ids.length})</button>
               {colorFilter && <button type="button" className="mr-chip" aria-pressed="true" onClick={() => withViewTransition(() => setColorFilter(''))}>{tr('Colour')}: {colorFilter} ×</button>}
               {searchText && <button type="button" className="mr-chip" aria-pressed="true" onClick={() => setSearchText('')}>{smartSearch.mode === 'smart' ? '✨ ' : ''}“{searchText}” ×</button>}
-              <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', marginLeft: 'auto' }}>
-                {tr('Sort by')}
+              <div className="mr-filter-right">
                 <select aria-label={tr('Price')} value={priceBand} onChange={event => withViewTransition(() => setPriceBand(event.target.value))} style={{ padding: '0.4rem', borderRadius: '8px', border: '1px solid var(--mr-line, #ddd)' }}>
                   <option value="">{tr('Any price')}</option>
-                  <option value="0-2000">{tr('Under ₹2,000')}</option>
-                  <option value="2000-5000">₹2,000 – ₹5,000</option>
-                  <option value="5000-10000">₹5,000 – ₹10,000</option>
-                  <option value="10000-100000000">{tr('Above ₹10,000')}</option>
+                  <option value="0-500">{tr('Under ₹500')}</option>
+                  <option value="500-1000">₹500 – ₹1,000</option>
+                  <option value="1000-1500">₹1,000 – ₹1,500</option>
+                  <option value="1500-2000">₹1,500 – ₹2,000</option>
+                  <option value="2000-100000000">{tr('Above ₹2,000')}</option>
                 </select>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem' }}>
+                {tr('Sort by')}
                 <select value={sortBy} onChange={event => withViewTransition(() => setSortBy(event.target.value as SortKey))} style={{ padding: '0.4rem', borderRadius: '8px', border: '1px solid var(--mr-line)' }}>
                   <option value="featured">{tr('Featured')}</option>
                   <option value="newest">{tr('Newest first')}</option>
@@ -2875,6 +2877,7 @@ export default function App() {
                 </select>
               </label>
               <span style={{ color: '#777', fontSize: '0.85rem' }}>{tr(filteredProducts.length === 1 ? '{count} item' : '{count} items', { count: filteredProducts.length })}</span>
+              </div>
               {(categoryFilter !== 'All' || onlyInStock || onlyOffers || wishOnly || kuchuOnly || priceBand || colorFilter || searchText || sortBy !== 'featured') && (
                 <button type="button" className="mr-chip" onClick={() => withViewTransition(() => { setCategoryFilter('All'); setOnlyInStock(false); setOnlyOffers(false); setWishOnly(false); setKuchuOnly(false); setPriceBand(''); setColorFilter(''); setSearchText(''); setSortBy('featured'); })}>{tr('Clear all')}</button>
               )}
@@ -3059,7 +3062,7 @@ export default function App() {
                   <button onClick={() => setIsCheckoutOpen(false)} style={{ position: 'absolute', top: '15px', right: '15px', border: 'none', background: 'none', fontSize: '1.2rem', cursor: 'pointer' }}>✕</button>
 
                   <h2 style={{ color: 'var(--mr-primary)', marginTop: 0 }}>{tr('Checkout')}</h2>
-                  <ol className="mr-steps" aria-label={tr('Checkout steps')}><li>{tr('1. Address')}</li><li>{tr('2. Pay by UPI')}</li><li>{tr('3. Upload receipt and UTR')}</li></ol>
+                  <ol className="mr-co-steps" aria-label={tr('Checkout steps')}><li>{tr('1. Address')}</li><li>{tr('2. Pay by UPI')}</li><li>{tr('3. Upload receipt and UTR')}</li></ol>
 
                   {/* Order Summary */}
                   <div style={{ backgroundColor: 'var(--mr-tint)', padding: '0.8rem', borderRadius: '6px', marginBottom: '1.2rem', fontSize: '0.9rem' }}>
