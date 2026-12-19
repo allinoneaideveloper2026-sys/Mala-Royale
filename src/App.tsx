@@ -2308,8 +2308,10 @@ export default function App() {
         shopping={!isStaff}
         tr={tr}
       />
-      {!isStaff && customerTab === 'SHOP' && <OfferBanner rules={discountRules} products={products} context={browsingContext} activeCategory={categoryFilter} cartCount={cartCount} onAction={handleOfferAction} onShop={scrollToCatalog} tr={tr} />}
       {!isStaff && customerTab === 'SHOP' && <HeroBanner tr={tr} onShop={scrollToCatalog} onKuchu={showKuchuSarees} />}
+      {!isStaff && customerTab === 'SHOP' && <TrustRow tr={tr} />}
+      {!isStaff && customerTab === 'SHOP' && <StoryShowcase products={products} onSelect={product => focusProduct(product.id)} />}
+      {!isStaff && customerTab === 'SHOP' && <OfferBanner rules={discountRules} products={products} context={browsingContext} activeCategory={categoryFilter} cartCount={cartCount} onAction={handleOfferAction} onShop={scrollToCatalog} tr={tr} />}
       {kuchuInfoOpen && (
         <div className="mr-co-back mr-kuchu-back" role="dialog" aria-modal="true" aria-label={tr('Kuchu policy')} onClick={() => setKuchuInfoOpen(false)}>
           <div className="mr-co mr-kuchu-box" onClick={event => event.stopPropagation()}>
@@ -2873,6 +2875,11 @@ export default function App() {
             <div className="mr-shop">
               <aside className="mr-side" aria-label={tr('Filters')}>{renderFilters()}</aside>
               <div className="mr-main">
+                <div className="mr-catchips" role="tablist" aria-label={tr('Categories')}>
+                  <button type="button" className="mr-chip" aria-pressed={categoryFilter === 'All' && !kuchuOnly} onClick={() => { setCategoryFilter('All'); setKuchuOnly(false); }}>{tr('All')}</button>
+                  {categoryTiles.map(tile => <button key={tile.name} type="button" className="mr-chip" aria-pressed={categoryFilter === tile.name} onClick={() => setCategoryFilter(categoryFilter === tile.name ? 'All' : tile.name)}>{tr(tile.name)}</button>)}
+                  {kuchuCount > 0 && <button type="button" className="mr-chip" aria-pressed={kuchuOnly} onClick={() => { if (kuchuOnly) setKuchuOnly(false); else showKuchuSarees(); }}>{tr('Kuchu available')}</button>}
+                </div>
             {/* Sticky filter bar */}
             {products.length > 0 && <div className="mr-filterbar" role="region" aria-label={tr('Filters')}>
               <button type="button" className="mr-chip mr-filters-open" onClick={() => setFiltersOpen(true)}>☰ {tr('Filters')}</button>
@@ -3003,8 +3010,6 @@ export default function App() {
             </div>
             {!searchText && !wishOnly && <ProductRail title={tr('Popular right now')} products={popularProducts} onOpen={id => setViewProductId(id)} />}
             {!searchText && !wishOnly && <ProductRail title={tr('Recently viewed')} products={recentProducts} onOpen={id => setViewProductId(id)} />}
-            <StoryShowcase products={products} onSelect={product => focusProduct(product.id)} />
-            {customerTab === 'SHOP' && <TrustRow tr={tr} />}
             <HowItWorks />
             <StudioSection cards={studioCards} onOpenProduct={id => focusProduct(id)} tr={tr} />
             <SocialSection links={social} tr={tr} />

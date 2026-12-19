@@ -63,7 +63,7 @@ export default function SiteHeader({
           )}
           {shopping && (
             <>
-            {onOrders && <button type="button" className="mr-icon-btn mr-orders-link" onClick={onOrders} style={{ width: 'auto', padding: '0 0.7rem', fontWeight: 600 }}>{tr('My orders')}{orderCount > 0 ? ` (${orderCount})` : ''}</button>}
+            {onOrders && <button type="button" className="mr-icon-btn mr-orders-link" onClick={onOrders} style={{ width: 'auto', padding: '0 0.7rem', fontWeight: 600 }} aria-label={tr('My orders')}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M6 3h12v18H6z" /><path d="M9 8h6M9 12h6M9 16h4" /></svg><span className="mr-orders-text">{tr('My orders')}{orderCount > 0 ? ` (${orderCount})` : ''}</span></button>}
             <button type="button" className="mr-icon-btn" onClick={onCart} aria-label={`${tr('Bag')} (${cartCount})`}>
               <BagIcon />
               {cartCount > 0 && <span key={cartCount} className="mr-badge-dot mr-bump">{cartCount}</span>}
