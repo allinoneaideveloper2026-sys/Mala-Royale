@@ -1,3 +1,4 @@
+import { cleanLink, cleanSocial, cleanStudio, type SocialLinks, type StudioItem } from './social';
 import { stateFromPincode } from './pincodeState';
 import { PAID_HELP } from './paymentProof';
 import {
@@ -153,7 +154,7 @@ export async function publishKuchu(kuchu: KuchuDesign): Promise<void> {
   });
 }
 
-export async function updateKuchu(id: string, changes: { details?: string; name: string; price: number; active: boolean }): Promise<void> {
+export async function updateKuchu(id: string, changes: { details?: string; reelUrl?: string; name: string; price: number; active: boolean }): Promise<void> {
   const db = requireFirestore();
   await updateDoc(doc(db, 'kuchu', id), { name: changes.name, price: changes.price, active: changes.active });
 }
@@ -182,7 +183,7 @@ export async function publishProduct(product: Product): Promise<void> {
 
 export async function updateProduct(
   productId: string,
-  changes: { details?: string; name: string; category: string; price: number; offerPrice?: number; quantity: number; status: ProductStatus; itemCode?: string; color?: string; colorCode?: string; size?: string; categoryCode?: string; patternCode?: string; compatibleKuchuIds?: string[] },
+  changes: { details?: string; reelUrl?: string; name: string; category: string; price: number; offerPrice?: number; quantity: number; status: ProductStatus; itemCode?: string; color?: string; colorCode?: string; size?: string; categoryCode?: string; patternCode?: string; compatibleKuchuIds?: string[] },
 ): Promise<void> {
   const db = requireFirestore();
   const designKey = designKeyFor(changes.categoryCode || '', changes.patternCode || '');
@@ -192,6 +193,7 @@ export async function updateProduct(
       patternCode: changes.patternCode ? changes.patternCode : deleteField(),
       designKey: designKey ? designKey : deleteField(),
     } : {}),
+    ...(changes.reelUrl !== undefined ? { reelUrl: cleanLink('video', changes.reelUrl) || deleteField() } : {}),
     ...(changes.details !== undefined ? { details: changes.details ? changes.details : deleteField() } : {}),
     ...(changes.compatibleKuchuIds !== undefined ? { compatibleKuchuIds: changes.compatibleKuchuIds } : {}),
     ...(changes.itemCode ? { itemCode: changes.itemCode } : {}),
@@ -1320,4 +1322,33 @@ export async function setCloudCourierSkipped(orderId: string, skip: boolean, ema
       updatedAt: now,
     });
   });
+}
+
+// Social pages and Studio videos: public to read, written by staff.
+export function subscribeSocial(onChange: (links: SocialLinks) => void, onError: (error: Error) => void, options: { live?: boolean } = {}) {
+  const db = requireFirestore();
+  const read = (data: Record<string, unknown> | undefined) => cleanSocial(data);
+  if (!options.live) {
+    return loadWithCache<SocialLinks>({ key: 'settings-social', ttlMs: PUBLIC_CACHE_TTL_MS, load: async () => { const snapshot = await getDoc(doc(db, 'settings', 'social')); return read(snapshot.data()); }, onChange, onError });
+  }
+  return onSnapshot(doc(db, 'settings', 'social'), snapshot => { const links = read(snapshot.data()); writeCache('settings-social', links); onChange(links); }, onError);
+}
+
+export async function saveSocial(links: SocialLinks): Promise<void> {
+  await setDoc(doc(requireFirestore(), 'settings', 'social'), { ...cleanSocial(links), updatedAt: new Date().toISOString() });
+  writeCache('settings-social', cleanSocial(links));
+}
+
+export function subscribeStudio(onChange: (items: StudioItem[]) => void, onError: (error: Error) => void, options: { live?: boolean } = {}) {
+  const db = requireFirestore();
+  if (!options.live) {
+    return loadWithCache<StudioItem[]>({ key: 'settings-studio', ttlMs: PUBLIC_CACHE_TTL_MS, load: async () => { const snapshot = await getDoc(doc(db, 'settings', 'studio')); return cleanStudio(snapshot.data()?.items); }, onChange, onError });
+  }
+  return onSnapshot(doc(db, 'settings', 'studio'), snapshot => { const items = cleanStudio(snapshot.data()?.items); writeCache('settings-studio', items); onChange(items); }, onError);
+}
+
+export async function saveStudio(items: StudioItem[]): Promise<void> {
+  const clean = cleanStudio(items);
+  await setDoc(doc(requireFirestore(), 'settings', 'studio'), { items: clean, updatedAt: new Date().toISOString() });
+  writeCache('settings-studio', clean);
 }

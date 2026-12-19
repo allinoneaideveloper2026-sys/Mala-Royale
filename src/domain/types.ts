@@ -99,6 +99,8 @@ export interface Product {
   threadColors?: string[];
   /** Extra facts shown on the product page, one per line (for example "Fabric: Silk"). */
   details?: string;
+  /** Optional Instagram / Facebook / YouTube reel or video about this saree; it also appears in the home page Studio. */
+  reelUrl?: string;
 }
 
 export interface KuchuDesign {

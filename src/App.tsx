@@ -47,8 +47,12 @@ import OrderLines from './components/orders/OrderLines';
 import { colorsFromPhoto } from './app/photoColors';
 import { orderPriceProblems } from './domain/orderCheck';
 import { createOrderViaServer } from './app/serverOrder';
+import FilterPanel from './components/storefront/FilterPanel';
+import { StudioSection, SocialSection } from './components/storefront/StudioAndSocial';
+import HostStudioPanel from './components/host/HostStudioPanel';
+import { cleanLink, EMPTY_SOCIAL, type SocialLinks, type StudioItem } from './domain/social';
 import ToggleSwitch from './components/host/ToggleSwitch';
-import { setCloudCourierSkipped, undoCloudDeliveryConfirmation, undoCloudItemPaymentVerification, reopenCloudOrder, saveShippingConfig, subscribeShippingConfig, holdCloudOrder, releaseCloudOrderHold, saveUpiSettings, uploadPaymentProof, cacheProducts, refreshProductsFresh, fetchCheckoutQrFresh, resetAiMemory, submitRefundDetails, attachCloudCourierBill, checkDeliveryPincode, createCloudOrder, confirmCloudOrderDelivery, deleteCloudDeliveryAddress, deleteEnquiry, deleteFeedback, deleteProduct, isAuthorizedHost, isConfiguredDeveloper, isConfiguredOwner, markCloudOrderNotAccepted, markCloudOrderDelivered, publishProduct, saveCloudDeliveryAddress, saveAiMemory, saveCategories, saveCloudParcelDetails, saveContactSettings, saveOrderMessage, setEnquiryStatus, setFeedbackStatus, subscribeAiMemory, subscribeCategories, subscribeContactSettings, subscribeFeedback, subscribeCheckoutQr, subscribeEnquiries, subscribeSavedAddresses, subscribeOrders, subscribeProducts, submitCloudOrderForDispatch, submitCloudCourierPayment, submitEnquiry, submitFeedback, updateOrderDelivery, updateProduct, uploadCheckoutQr, uploadProductMedia, verifyCloudPayment } from './domain/firestoreStore';
+import { subscribeSocial, saveSocial, subscribeStudio, saveStudio, setCloudCourierSkipped, undoCloudDeliveryConfirmation, undoCloudItemPaymentVerification, reopenCloudOrder, saveShippingConfig, subscribeShippingConfig, holdCloudOrder, releaseCloudOrderHold, saveUpiSettings, uploadPaymentProof, cacheProducts, refreshProductsFresh, fetchCheckoutQrFresh, resetAiMemory, submitRefundDetails, attachCloudCourierBill, checkDeliveryPincode, createCloudOrder, confirmCloudOrderDelivery, deleteCloudDeliveryAddress, deleteEnquiry, deleteFeedback, deleteProduct, isAuthorizedHost, isConfiguredDeveloper, isConfiguredOwner, markCloudOrderNotAccepted, markCloudOrderDelivered, publishProduct, saveCloudDeliveryAddress, saveAiMemory, saveCategories, saveCloudParcelDetails, saveContactSettings, saveOrderMessage, setEnquiryStatus, setFeedbackStatus, subscribeAiMemory, subscribeCategories, subscribeContactSettings, subscribeFeedback, subscribeCheckoutQr, subscribeEnquiries, subscribeSavedAddresses, subscribeOrders, subscribeProducts, submitCloudOrderForDispatch, submitCloudCourierPayment, submitEnquiry, submitFeedback, updateOrderDelivery, updateProduct, uploadCheckoutQr, uploadProductMedia, verifyCloudPayment } from './domain/firestoreStore';
 import { INITIAL_CATALOG, LOGO_URL, DEFAULT_CATEGORIES, NEW_CATEGORY_VALUE, unitPrice, effectiveStatus, isPurchasable, maxOrderable, linkButtonStyle, STATUS_LABELS, STATUS_COLORS, mediaButtonStyle, whatsAppLink, type HostOrderTab, type HostTab, type SortKey, type CartLine } from './app/shared';
 import { WhatsAppIcon, GoogleSignInButton } from './components/common/icons';
 import ProductManagerRow from './components/host/ProductManagerRow';
@@ -105,6 +109,9 @@ export default function App() {
   const [categoryFilter, setCategoryFilter] = useState<string>('All');
   const [kuchuOnly, setKuchuOnly] = useState(false);
   const [kuchuInfoOpen, setKuchuInfoOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [social, setSocial] = useState<SocialLinks>(EMPTY_SOCIAL);
+  const [studio, setStudio] = useState<StudioItem[]>([]);
   const [sortBy, setSortBy] = useState<SortKey>('featured');
   const [onlyInStock, setOnlyInStock] = useState(false);
   const [priceBand, setPriceBand] = useState('');
@@ -156,7 +163,7 @@ export default function App() {
   const [kuchuChoice, setKuchuChoice] = useState<Record<string, string>>({});
   const [colorSuggestions, setColorSuggestions] = useState<PaletteColor[]>([]);
   const [lastPublished, setLastPublished] = useState<Product | null>(null);
-  const [newProduct, setNewProduct] = useState({ name: '', category: 'Sarees', price: '', offerPrice: '', quantity: '1', description: '', details: '', image: '', categoryCode: '', patternCode: '', color: '', size: '', kuchuCode: '', itemCode: '', compatibleKuchuIds: [] as string[] });
+  const [newProduct, setNewProduct] = useState({ name: '', category: 'Sarees', price: '', offerPrice: '', quantity: '1', description: '', details: '', reelUrl: '', image: '', categoryCode: '', patternCode: '', color: '', size: '', kuchuCode: '', itemCode: '', compatibleKuchuIds: [] as string[] });
   const [productMediaFiles, setProductMediaFiles] = useState<File[]>([]);
   const [paymentQrUrl, setPaymentQrUrl] = useState('');
   const [paymentQrFile, setPaymentQrFile] = useState<File | null>(null);
@@ -347,6 +354,13 @@ export default function App() {
   useEffect(() => {
     if (!firebaseConfigured || !isStaff) return;
     return subscribeEnquiries(setEnquiries, error => setSyncError(error.message));
+  }, [isStaff]);
+
+  useEffect(() => {
+    if (!firebaseConfigured) return undefined;
+    const stopSocial = subscribeSocial(setSocial, () => undefined, { live: isStaff });
+    const stopStudio = subscribeStudio(setStudio, () => undefined, { live: isStaff });
+    return () => { stopSocial(); stopStudio(); };
   }, [isStaff]);
 
   useEffect(() => {
@@ -861,6 +875,7 @@ export default function App() {
         createdAt: new Date().toISOString(),
         description: newProduct.description || 'Exclusive boutique craftsmanship.',
         ...(newProduct.details.trim() ? { details: newProduct.details.trim() } : {}),
+        ...(cleanLink('video', newProduct.reelUrl) ? { reelUrl: cleanLink('video', newProduct.reelUrl) } : {}),
         image: coverImage,
         media,
         itemCode,
@@ -878,7 +893,7 @@ export default function App() {
       } else {
         setProducts([addedProduct, ...products]);
       }
-      setNewProduct({ name: '', category: 'Sarees', price: '', offerPrice: '', quantity: '1', description: '', details: '', image: '', categoryCode: '', patternCode: '', color: '', size: '', kuchuCode: '', itemCode: '', compatibleKuchuIds: [] as string[] });
+      setNewProduct({ name: '', category: 'Sarees', price: '', offerPrice: '', quantity: '1', description: '', details: '', reelUrl: '', image: '', categoryCode: '', patternCode: '', color: '', size: '', kuchuCode: '', itemCode: '', compatibleKuchuIds: [] as string[] });
       setProductMediaFiles([]);
       setColorSuggestions([]);
       setLastPublished(addedProduct);
@@ -929,7 +944,7 @@ export default function App() {
   // Host Action: Edit or remove a published product
   const handleUpdateProduct = async (
     productId: string,
-    changes: { details?: string; name: string; category: string; price: number; offerPrice?: number; quantity: number; status: ProductStatus; itemCode?: string; color?: string; colorCode?: string; size?: string; categoryCode?: string; patternCode?: string; compatibleKuchuIds?: string[] },
+    changes: { details?: string; reelUrl?: string; name: string; category: string; price: number; offerPrice?: number; quantity: number; status: ProductStatus; itemCode?: string; color?: string; colorCode?: string; size?: string; categoryCode?: string; patternCode?: string; compatibleKuchuIds?: string[] },
   ) => {
     try {
       if (firebaseConfigured) {
@@ -1223,7 +1238,7 @@ export default function App() {
     }
   };
 
-  const handleUpdateKuchu = async (id: string, changes: { details?: string; name: string; price: number; active: boolean }) => {
+  const handleUpdateKuchu = async (id: string, changes: { details?: string; reelUrl?: string; name: string; price: number; active: boolean }) => {
     if (firebaseConfigured) {
       await withTimeout(updateKuchu(id, changes), 30000, 'Saving is taking too long. Check your internet connection and try again.');
       audit('KUCHU_UPDATED', 'kuchu', id, `Kuchu ${changes.name}: ₹${changes.price}, ${changes.active ? 'visible' : 'hidden'}`);
@@ -2141,6 +2156,25 @@ export default function App() {
     return { key: group.key, variants: group.variants, product: shown };
   });
   const groupedProducts = allGroups.slice(0, shownCount);
+  const clearAll = () => { setCategoryFilter('All'); setKuchuOnly(false); setColorFilter(''); setPriceBand(''); setOnlyInStock(false); setOnlyOffers(false); setWishOnly(false); };
+  const renderFilters = () => (
+    <FilterPanel
+      tr={tr} categories={categoryTiles} category={categoryFilter} totalCount={products.length}
+      onCategory={name => withViewTransition(() => setCategoryFilter(name))}
+      kuchu={{ count: kuchuCount, active: kuchuOnly, onToggle: () => { if (kuchuOnly) setKuchuOnly(false); else showKuchuSarees(); } }}
+      colors={colorTiles} color={colorFilter} onColor={name => withViewTransition(() => setColorFilter(name))}
+      priceBand={priceBand} onPrice={band => withViewTransition(() => setPriceBand(band))}
+      toggles={[
+        { label: 'In stock', on: onlyInStock, onToggle: () => withViewTransition(() => setOnlyInStock(value => !value)) },
+        { label: 'On offer', on: onlyOffers, onToggle: () => withViewTransition(() => setOnlyOffers(value => !value)) },
+        { label: 'Saved', on: wishOnly, onToggle: () => withViewTransition(() => setWishOnly(value => !value)) },
+      ]}
+    />
+  );
+  const studioCards = [
+    ...studio.map(item => ({ id: item.id, title: item.title, url: item.url })),
+    ...products.filter(product => product.reelUrl && cleanLink('video', product.reelUrl)).map(product => ({ id: `p-${product.id}`, title: product.name, url: product.reelUrl as string, productId: product.id })),
+  ];
   useEffect(() => { setShownCount(24); }, [searchText, categoryFilter, colorFilter, sortBy, kuchuOnly, wishOnly, onlyInStock]);
 
   const viewProduct = viewProductId ? products.find(product => product.id === viewProductId) : undefined;
@@ -2268,13 +2302,14 @@ export default function App() {
         wishlistActive={wishOnly}
         onWishlist={() => { setCustomerTab('SHOP'); withViewTransition(() => setWishOnly(current => !current)); scrollToCatalog(); }}
         cartCount={cartCount}
+        onOrders={() => { setCustomerTab('ORDERS'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+        orderCount={activeOrders.length}
         onCart={() => setIsCartOpen(true)}
         shopping={!isStaff}
         tr={tr}
       />
       {!isStaff && customerTab === 'SHOP' && <OfferBanner rules={discountRules} products={products} context={browsingContext} activeCategory={categoryFilter} cartCount={cartCount} onAction={handleOfferAction} onShop={scrollToCatalog} tr={tr} />}
       {!isStaff && customerTab === 'SHOP' && <HeroBanner tr={tr} onShop={scrollToCatalog} onKuchu={showKuchuSarees} />}
-      {!isStaff && customerTab === 'SHOP' && <TrustRow tr={tr} />}
       {kuchuInfoOpen && (
         <div className="mr-co-back mr-kuchu-back" role="dialog" aria-modal="true" aria-label={tr('Kuchu policy')} onClick={() => setKuchuInfoOpen(false)}>
           <div className="mr-co mr-kuchu-box" onClick={event => event.stopPropagation()}>
@@ -2380,7 +2415,8 @@ export default function App() {
           <div style={{ backgroundColor: '#fff', padding: '1.8rem', borderRadius: '10px', boxShadow: '0 2px 10px rgba(0,0,0,0.08)' }}>
             <h2 style={{ color: 'var(--mr-primary)', marginTop: 0 }}>🏪 Host Management Panel</h2>
 
-            <div role="tablist" aria-label="Host sections" style={{ display: 'flex', gap: '0.3rem', overflowX: 'auto', borderBottom: '1px solid #ddd', margin: '0 0 1.2rem' }}>
+            <div className="mr-host-layout">
+            <div className="mr-host-menu" role="tablist" aria-label="Host sections" style={{ display: 'flex', gap: '0.3rem', overflowX: 'auto', borderBottom: '1px solid #ddd', margin: '0 0 1.2rem' }}>
               {([
                 ['ORDERS', `Orders (${hostActiveOrders.length})`],
                 ['LEDGER', 'Master ledger'],
@@ -2390,6 +2426,7 @@ export default function App() {
                 ['ENQUIRIES', `Enquiries${newEnquiryCount ? ` (${newEnquiryCount} new)` : ''}`],
                 ['FEEDBACK', `Feedback${newFeedbackCount ? ` (${newFeedbackCount} new)` : ''}`],
                 ['INSIGHTS', 'AI insights'],
+                ['STUDIO', 'Social & Studio'],
               ] as const).map(([tab, label]) => (
                 <button key={tab} type="button" role="tab" aria-selected={hostTab === tab} onClick={() => setHostTab(tab)} style={{ padding: '0.65rem 0.9rem', border: 0, borderBottom: hostTab === tab ? '3px solid var(--mr-primary)' : '3px solid transparent', background: 'transparent', color: 'var(--mr-primary)', fontWeight: 'bold', cursor: 'pointer', whiteSpace: 'nowrap' }}>
                   {label}
@@ -2406,7 +2443,7 @@ export default function App() {
               {lastPublished && (
                 <div role="status" style={{ marginBottom: '0.8rem', padding: '0.6rem 0.8rem', background: '#e8f5e9', border: '1px solid #a5d6a7', borderRadius: '8px', display: 'flex', flexWrap: 'wrap', gap: '0.6rem', alignItems: 'center' }}>
                   <span>Published <code>{lastPublished.itemCode}</code>{lastPublished.color ? ` (${lastPublished.color})` : ''}.</span>
-                  <button type="button" onClick={() => { setNewProduct({ name: lastPublished.name, category: lastPublished.category, price: String(lastPublished.price), offerPrice: lastPublished.offerPrice ? String(lastPublished.offerPrice) : '', quantity: '1', description: lastPublished.description, details: lastPublished.details || '', image: '', categoryCode: lastPublished.categoryCode || '', patternCode: lastPublished.patternCode || '', color: '', size: lastPublished.size || '', kuchuCode: lastPublished.kuchuCode || '', itemCode: '', compatibleKuchuIds: lastPublished.compatibleKuchuIds || [] }); setLastPublished(null); }} style={{ cursor: 'pointer', fontWeight: 'bold' }}>Add another colour of this design</button>
+                  <button type="button" onClick={() => { setNewProduct({ name: lastPublished.name, category: lastPublished.category, price: String(lastPublished.price), offerPrice: lastPublished.offerPrice ? String(lastPublished.offerPrice) : '', quantity: '1', description: lastPublished.description, details: lastPublished.details || '', reelUrl: '', image: '', categoryCode: lastPublished.categoryCode || '', patternCode: lastPublished.patternCode || '', color: '', size: lastPublished.size || '', kuchuCode: lastPublished.kuchuCode || '', itemCode: '', compatibleKuchuIds: lastPublished.compatibleKuchuIds || [] }); setLastPublished(null); }} style={{ cursor: 'pointer', fontWeight: 'bold' }}>Add another colour of this design</button>
                   <button type="button" onClick={() => setLastPublished(null)} style={{ cursor: 'pointer' }}>Dismiss</button>
                 </div>
               )}
@@ -2513,6 +2550,7 @@ export default function App() {
                     ))}
                   </div>
                 )}
+                <input placeholder="Reel / video link (optional): Instagram, Facebook or YouTube" value={newProduct.reelUrl} onChange={e => setNewProduct({ ...newProduct, reelUrl: e.target.value })} style={{ padding: '0.5rem' }} />
                 <textarea placeholder={'More details, one per line (Fabric: Silk, Saree length: 5.5 m, Blouse: ..., Wash care: ...)'} value={newProduct.details} onChange={e => setNewProduct({ ...newProduct, details: e.target.value })} rows={3} maxLength={600} style={{ padding: '0.5rem' }} />
                 <textarea placeholder="Product Description" value={newProduct.description} onChange={e => setNewProduct({ ...newProduct, description: e.target.value })} style={{ padding: '0.6rem', gridColumn: '1 / -1' }} />
                 {firebaseConfigured && (
@@ -2802,6 +2840,8 @@ export default function App() {
             })}
             </>)}
 
+            {hostTab === 'STUDIO' && <HostStudioPanel key={JSON.stringify(social) + studio.length} social={social} studio={studio} onSaveSocial={saveSocial} onSaveStudio={saveStudio} />}
+
             {hostTab === 'LEDGER' && (
               <Suspense fallback={<LazyFallback />}><MasterLedger orders={liveOrders} products={products} onSaveDelivery={handleUpdateDelivery} onDeleteRow={handleDeleteOrderRow} /></Suspense>
             )}
@@ -2814,6 +2854,7 @@ export default function App() {
               <Suspense fallback={<LazyFallback />}><HostAnalytics orders={activeOrders} products={products} enquiries={enquiries} weights={aiWeights} onFeedback={handleInsightFeedback} isDeveloper={role === 'DEVELOPER'} onReset={handleResetInsights} /></Suspense>
               {firebaseConfigured && <Suspense fallback={<LazyFallback />}><ShopperSignals products={products} orders={liveOrders} onPublish={handlePublishPopular} /></Suspense>}
             </>)}
+            </div>
           </div>
         )}
 
@@ -2822,60 +2863,25 @@ export default function App() {
         {/* ------------------------------------------------------------------------- */}
         {!firebaseLoading && role === 'CUSTOMER' && (
           <div>
-            <nav aria-label={tr('Customer sections')} style={{ display: 'flex', gap: '0.5rem', borderBottom: '1px solid #ddd', marginBottom: '1.4rem' }}>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={customerTab === 'SHOP'}
-                onClick={() => setCustomerTab('SHOP')}
-                style={{ padding: '0.7rem 1rem', border: 0, borderBottom: customerTab === 'SHOP' ? '3px solid var(--mr-primary)' : '3px solid transparent', background: 'transparent', color: 'var(--mr-primary)', fontWeight: 'bold', cursor: 'pointer' }}
-              >
-                {tr('Shop')}
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={customerTab === 'ORDERS'}
-                onClick={() => setCustomerTab('ORDERS')}
-                style={{ padding: '0.7rem 1rem', border: 0, borderBottom: customerTab === 'ORDERS' ? '3px solid var(--mr-primary)' : '3px solid transparent', background: 'transparent', color: 'var(--mr-primary)', fontWeight: 'bold', cursor: 'pointer' }}
-              >
-                {tr('Recent orders')}{activeOrders.length > 0 ? ` (${activeOrders.length})` : ''}
-              </button>
-            </nav>
+            {customerTab === 'ORDERS' && <button type="button" className="mr-chip" style={{ marginBottom: '1rem' }} onClick={() => setCustomerTab('SHOP')}>← {tr('Back to shop')}</button>}
 
             <div key={customerTab} className="mr-tab-in">
 
             {customerTab === 'SHOP' && (
               <>
-            {(categoryTiles.length >= 2 || kuchuCount > 0) && <CategoryTiles kuchu={{ count: kuchuCount, active: kuchuOnly, onOpen: () => { if (kuchuOnly) setKuchuOnly(false); else showKuchuSarees(); } }} tiles={categoryTiles} active={categoryFilter} onSelect={name => { withViewTransition(() => setCategoryFilter(categoryFilter === name ? 'All' : name)); scrollToCatalog(); }} tr={tr} />}
-            <ColorRow colors={colorTiles} active={colorFilter} onSelect={name => { withViewTransition(() => setColorFilter(name)); if (name) scrollToCatalog(); }} tr={tr} />
-            {!searchText && !wishOnly && <ProductRail title={tr('Popular right now')} products={popularProducts} onOpen={id => setViewProductId(id)} />}
-            {!searchText && !wishOnly && <ProductRail title={tr('Recently viewed')} products={recentProducts} onOpen={id => setViewProductId(id)} />}
-            <StoryShowcase products={products} onSelect={product => focusProduct(product.id)} />
 
+            <div className="mr-shop">
+              <aside className="mr-side" aria-label={tr('Filters')}>{renderFilters()}</aside>
+              <div className="mr-main">
             {/* Sticky filter bar */}
             {products.length > 0 && <div className="mr-filterbar" role="region" aria-label={tr('Filters')}>
-              {categoryTiles.length >= 2 && (
-                <select value={categoryFilter} onChange={event => withViewTransition(() => setCategoryFilter(event.target.value))} aria-label={tr('Category')} style={{ padding: '0.4rem 0.8rem', borderRadius: '999px', border: '1px solid var(--mr-line)', background: '#fff' }}>
-                  <option value="All">{tr('All categories')}</option>
-                  {categoryTiles.map(tile => <option key={tile.name} value={tile.name}>{tr(tile.name)}</option>)}
-                </select>
-              )}
-              <button type="button" className="mr-chip" aria-pressed={kuchuOnly} onClick={() => { if (kuchuOnly) setKuchuOnly(false); else showKuchuSarees(); }}>🧵 {tr('Kuchu available')} ({products.filter(product => hasKuchu(product) && (categoryFilter === 'All' || product.category === categoryFilter)).length})</button>
+              <button type="button" className="mr-chip mr-filters-open" onClick={() => setFiltersOpen(true)}>☰ {tr('Filters')}</button>
               <button type="button" className="mr-chip" aria-pressed={onlyInStock} onClick={() => withViewTransition(() => setOnlyInStock(current => !current))}>{tr('In stock only')}</button>
               <button type="button" className="mr-chip" aria-pressed={onlyOffers} onClick={() => withViewTransition(() => setOnlyOffers(current => !current))}>{tr('On offer')}</button>
               <button type="button" className="mr-chip" aria-pressed={wishOnly} onClick={() => withViewTransition(() => setWishOnly(current => !current))}>♥ {tr('Saved')} ({wishlist.ids.length})</button>
               {colorFilter && <button type="button" className="mr-chip" aria-pressed="true" onClick={() => withViewTransition(() => setColorFilter(''))}>{tr('Colour')}: {colorFilter} ×</button>}
               {searchText && <button type="button" className="mr-chip" aria-pressed="true" onClick={() => setSearchText('')}>{smartSearch.mode === 'smart' ? '✨ ' : ''}“{searchText}” ×</button>}
               <div className="mr-filter-right">
-                <select aria-label={tr('Price')} value={priceBand} onChange={event => withViewTransition(() => setPriceBand(event.target.value))} style={{ padding: '0.4rem', borderRadius: '8px', border: '1px solid var(--mr-line, #ddd)' }}>
-                  <option value="">{tr('Any price')}</option>
-                  <option value="0-500">{tr('Under ₹500')}</option>
-                  <option value="500-1000">₹500 – ₹1,000</option>
-                  <option value="1000-1500">₹1,000 – ₹1,500</option>
-                  <option value="1500-2000">₹1,500 – ₹2,000</option>
-                  <option value="2000-100000000">{tr('Above ₹2,000')}</option>
-                </select>
               <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem' }}>
                 {tr('Sort by')}
                 <select value={sortBy} onChange={event => withViewTransition(() => setSortBy(event.target.value as SortKey))} style={{ padding: '0.4rem', borderRadius: '8px', border: '1px solid var(--mr-line)' }}>
@@ -2993,7 +2999,24 @@ export default function App() {
               </div>
             )}
 
+              </div>
+            </div>
+            {!searchText && !wishOnly && <ProductRail title={tr('Popular right now')} products={popularProducts} onOpen={id => setViewProductId(id)} />}
+            {!searchText && !wishOnly && <ProductRail title={tr('Recently viewed')} products={recentProducts} onOpen={id => setViewProductId(id)} />}
+            <StoryShowcase products={products} onSelect={product => focusProduct(product.id)} />
+            {customerTab === 'SHOP' && <TrustRow tr={tr} />}
             <HowItWorks />
+            <StudioSection cards={studioCards} onOpenProduct={id => focusProduct(id)} tr={tr} />
+            <SocialSection links={social} tr={tr} />
+            {filtersOpen && (
+              <div className="mr-drawer-back" onClick={() => setFiltersOpen(false)}>
+                <div className="mr-drawer" role="dialog" aria-label={tr('Filters')} onClick={event => event.stopPropagation()}>
+                  <div className="mr-drawer-bar"><strong>{tr('Filters')}</strong><button type="button" className="mr-chip" onClick={() => setFiltersOpen(false)}>{tr('Close')}</button></div>
+                  {renderFilters()}
+                  <button type="button" className="mr-btn" style={{ width: '100%', marginTop: '1rem' }} onClick={() => setFiltersOpen(false)}>{tr('Show')} {filteredProducts.length} {tr('sarees')}</button>
+                </div>
+              </div>
+            )}
 
             {/* Cart Drawer */}
             {isCartOpen && (

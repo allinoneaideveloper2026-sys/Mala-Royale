@@ -13,6 +13,8 @@ export default function SiteHeader({
   onWishlist,
   cartCount,
   onCart,
+  onOrders,
+  orderCount = 0,
   shopping,
   tr,
 }: {
@@ -28,6 +30,8 @@ export default function SiteHeader({
   onWishlist: () => void;
   cartCount: number;
   onCart: () => void;
+  onOrders?: () => void;
+  orderCount?: number;
   /** Staff do not need the bag and saved-items buttons. */
   shopping: boolean;
   tr: (text: string) => string;
@@ -58,10 +62,13 @@ export default function SiteHeader({
             </button>
           )}
           {shopping && (
+            <>
+            {onOrders && <button type="button" className="mr-icon-btn mr-orders-link" onClick={onOrders} style={{ width: 'auto', padding: '0 0.7rem', fontWeight: 600 }}>{tr('My orders')}{orderCount > 0 ? ` (${orderCount})` : ''}</button>}
             <button type="button" className="mr-icon-btn" onClick={onCart} aria-label={`${tr('Bag')} (${cartCount})`}>
               <BagIcon />
               {cartCount > 0 && <span key={cartCount} className="mr-badge-dot mr-bump">{cartCount}</span>}
             </button>
+            </>
           )}
         </div>
       </div>

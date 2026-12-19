@@ -36,7 +36,7 @@ export const MAX_VIDEO_SECONDS = 30;
 export const LOGO_URL = 'https://res.cloudinary.com/yydehgmd/image/upload/w_400,q_auto,f_auto/v1793990131/MalaRoyale.jpg';
 
 export type HostOrderTab = 'ACTIVE' | 'DISPATCHED' | 'HISTORY';
-export type HostTab = 'ORDERS' | 'LEDGER' | 'UPLOAD' | 'CATALOG' | 'QR' | 'ENQUIRIES' | 'FEEDBACK' | 'INSIGHTS';
+export type HostTab = 'ORDERS' | 'LEDGER' | 'UPLOAD' | 'CATALOG' | 'QR' | 'ENQUIRIES' | 'FEEDBACK' | 'INSIGHTS' | 'STUDIO';
 export type SortKey = 'featured' | 'newest' | 'price-asc' | 'price-desc' | 'discount' | 'in-stock';
 
 export const DEFAULT_CATEGORIES = ['Sarees'];
