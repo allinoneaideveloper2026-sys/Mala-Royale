@@ -1,0 +1,55 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { handleCreateOrder } from '../worker/orderService';
+import { decodeFields, encodeValue } from '../worker/firestoreRest';
+
+// A small pretend Firestore + Google sign-in, so the whole order route can run without the real services.
+async function makeKey() {
+  const pair = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign']);
+  const der = new Uint8Array(await crypto.subtle.exportKey('pkcs8', pair.privateKey));
+  let binary = ''; der.forEach(byte => { binary += String.fromCharCode(byte); });
+  return `-----BEGIN PRIVATE KEY-----\n${btoa(binary).match(/.{1,64}/g)!.join('\n')}\n-----END PRIVATE KEY-----\n`;
+}
+
+const address = { fullName: 'A B', phone: '9999999999', houseNameOrNumber: '1', street1: 'Main', landmark1: 'Near temple', pincode: '580020', city: 'Hubli', district: 'Dharwad', state: 'Karnataka', country: 'India', consentTimestamp: '' };
+afterEach(() => vi.unstubAllGlobals());
+
+describe('server order route against a pretend database', () => {
+  it('places an order, reserves stock and records the payment references', async () => {
+    const store = new Map<string, Record<string, unknown>>();
+    store.set('products/p1', { name: 'Silk', price: 1000, offerPrice: 800, quantity: 3, status: 'AVAILABLE', color: 'Red', itemCode: 'SRE-X-RED-5', image: 'https://res.cloudinary.com/x/a.jpg' });
+    const log: string[] = [];
+    vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+      const url = String(input);
+      if (url.startsWith('https://oauth2.googleapis.com/token')) return new Response(JSON.stringify({ access_token: 't', expires_in: 3600 }));
+      const method = url.split('documents:')[1];
+      const body = init?.body ? JSON.parse(String(init.body)) : {};
+      log.push(method);
+      const encode = (data: Record<string, unknown>) => Object.fromEntries(Object.entries(data).map(([key, value]) => [key, encodeValue(value)]));
+      if (method === 'beginTransaction') return new Response(JSON.stringify({ transaction: 'tx1' }));
+      if (method === 'batchGet') return new Response(JSON.stringify(body.documents.map((name: string) => { const path = name.split('/documents/')[1]; const data = store.get(path); return data ? { found: { name, fields: encode(data) } } : { missing: name }; })));
+      if (method === 'runQuery') return new Response(JSON.stringify([{ readTime: 'now' }]));
+      if (method === 'commit') {
+        for (const write of body.writes) {
+          const path = write.update.name.split('/documents/')[1];
+          if (write.currentDocument?.exists === false && store.has(path)) return new Response('exists', { status: 409 });
+          const incoming = decodeFields(write.update.fields);
+          store.set(path, write.updateMask ? { ...(store.get(path) || {}), ...incoming } : incoming);
+        }
+        return new Response('{}');
+      }
+      return new Response('unexpected', { status: 500 });
+    });
+    const request = { items: [{ productId: 'p1', quantity: 2 }], expectedTotal: 1600, discountAmount: 0, address, courierNoticeAccepted: true, utr: '123456789012', screenshotUrl: 'https://res.cloudinary.com/x/proof.jpg', proofFingerprint: 'abc', consent: { email: 'a@b.com', whatsapp: '9999999999', consentEmail: false, consentWhatsapp: true, consentPromos: false } };
+    const env = { FIREBASE_SERVICE_ACCOUNT: JSON.stringify({ client_email: 'sa@p.iam.gserviceaccount.com', private_key: await makeKey() }), FIREBASE_PROJECT_ID: 'p' };
+    const response = await handleCreateOrder(new Request('https://x/api/create-order', { method: 'POST', body: JSON.stringify(request) }), env, 'u1');
+    const result = await response.json() as { order?: { orderId: string; itemTotal: number }; error?: string; code?: string };
+    expect(result.error, `${result.code} ${result.error}`).toBeUndefined();
+    expect(response.status).toBe(200);
+    expect(result.order?.itemTotal).toBe(1600);
+    expect(store.get('products/p1')?.quantity).toBe(1);
+    expect(store.has(`orders/${result.order?.orderId}`)).toBe(true);
+    expect(store.get('orderers/u1')?.userId).toBe('u1');
+    expect(Array.from(store.keys()).filter(key => key.startsWith('paymentReferences/')).length).toBe(2);
+    expect(log).toEqual(['runQuery', 'beginTransaction', 'batchGet', 'commit']);
+  });
+});

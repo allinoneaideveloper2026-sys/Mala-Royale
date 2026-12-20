@@ -11,6 +11,7 @@ import { handleAssistant, handleSearch, handleSimilar } from './assistant';
 import { handleSignals } from './signals';
 import { handleHostAssist } from './hostAssist';
 import { handleCreateOrder } from './orderService';
+import { AdminDb, DbError, adminToken } from './adminFirestore';
 import { VISION_MODEL } from './models';
 
 interface Env extends NotifyEnv, HostAlertEnv {
@@ -197,7 +198,22 @@ export default {
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
 
     // Only yes/no answers, never the secret itself. Open /api/health in a browser to check the set-up.
-    if (url.pathname === '/api/health') return json({ ok: true, serverOrders: Boolean(env.FIREBASE_SERVICE_ACCOUNT), projectId: Boolean(env.FIREBASE_PROJECT_ID), orderRoute: true });
+    if (url.pathname === '/api/health') {
+      const status: Record<string, unknown> = { ok: true, serverOrders: Boolean(env.FIREBASE_SERVICE_ACCOUNT), projectId: Boolean(env.FIREBASE_PROJECT_ID), orderRoute: true };
+      // /api/health?check=orders actually signs in to the database and reads one setting, so a bad key shows up without placing an order.
+      if (url.searchParams.get('check') === 'orders' && env.FIREBASE_SERVICE_ACCOUNT && allow(`health:${request.headers.get('CF-Connecting-IP') || 'unknown'}`, 6, 60_000)) {
+        try {
+          const db = new AdminDb(env.FIREBASE_PROJECT_ID, await adminToken(env.FIREBASE_SERVICE_ACCOUNT));
+          status.signIn = 'ok';
+          await db.read(['settings/discounts'], await db.begin());
+          status.database = 'ok';
+        } catch (error) {
+          status[status.signIn === 'ok' ? 'database' : 'signIn'] = error instanceof DbError ? `failed ${error.step}-${error.status}` : error instanceof SyntaxError ? 'failed key-format (the secret is not valid JSON)' : 'failed';
+          console.error('health check failed', error instanceof DbError ? error.detail : error);
+        }
+      }
+      return json(status);
+    }
     if (url.pathname === '/api/pincode' && request.method === 'GET') {
       const code = url.searchParams.get('code') || '';
       if (!/^[1-9]\d{5}$/.test(code)) return json({ error: 'Invalid pincode' }, 400);
