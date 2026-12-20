@@ -1,5 +1,5 @@
 import type { KuchuDesign, Order, Product } from '../src/domain/types';
-import { Aborted, AdminDb, DbError, adminToken } from './adminFirestore';
+import { Aborted, AdminDb, DbError, KeyError, adminToken } from './adminFirestore';
 import { OrderError, planOrder, type OrderRequest } from './orderPlan';
 
 const hash = async (value: string) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value.trim()))), byte => byte.toString(16).padStart(2, '0')).join('');
@@ -49,7 +49,7 @@ export async function handleCreateOrder(request: Request, env: { FIREBASE_SERVIC
     return json({ error: 'The shop is busy. Please try again.' }, 503);
   } catch (error) {
     if (error instanceof OrderError) return json({ error: error.message }, 422);
-    const code = error instanceof DbError ? `${error.step}-${error.status}` : error instanceof SyntaxError ? 'key-format' : `internal-${error instanceof Error ? error.name : 'unknown'}`;
+    const code = error instanceof DbError ? `${error.step}-${error.status}` : error instanceof KeyError || error instanceof SyntaxError ? 'key-format' : `internal-${error instanceof Error ? error.name : 'unknown'}`;
     console.error('create-order failed', code, error instanceof DbError ? error.detail : error);
     return json({ error: 'We could not place the order just now. Please try again. If you have already paid, do not pay again.', code }, 500);
   }

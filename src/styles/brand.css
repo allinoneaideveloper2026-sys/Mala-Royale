@@ -508,3 +508,15 @@ body { background: radial-gradient(1200px 500px at 50% -80px, rgba(217,189,131,.
   .mr-header-row > div:last-child { order: 2; margin-left: auto !important; }
   .mr-header-row > .mr-search { order: 3; }
 }
+
+/* ===== Phone: show whole pictures and whole step tiles ===== */
+@media (max-width: 720px), (hover: none) and (pointer: coarse) {
+  .mr-showcase > div { flex: 0 0 min(150px, 40vw) !important; }
+  .mr-showcase-card { height: auto; }
+  .mr-showcase-media { height: auto !important; aspect-ratio: 4 / 5; background: #f3ecda; }
+  .mr-showcase-media img { object-fit: contain !important; }
+  .mr-steps { align-items: stretch; padding: 1.6rem .3rem 1rem !important; margin-top: .4rem !important; }
+  .mr-steps > * { display: flex; }
+  .mr-step { flex: 1; height: auto !important; min-height: 160px; overflow: visible !important; }
+  .mr-step h4, .mr-step p { overflow-wrap: anywhere; }
+}

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handleCreateOrder } from '../worker/orderService';
 import { decodeFields, encodeValue } from '../worker/firestoreRest';
 
@@ -51,5 +51,27 @@ describe('server order route against a pretend database', () => {
     expect(store.get('orderers/u1')?.userId).toBe('u1');
     expect(Array.from(store.keys()).filter(key => key.startsWith('paymentReferences/')).length).toBe(2);
     expect(log).toEqual(['runQuery', 'beginTransaction', 'batchGet', 'commit']);
+  });
+});
+
+import { KeyError, adminToken, resetTokenCache } from '../worker/adminFirestore';
+describe('reading the pasted key', () => {
+  beforeEach(() => resetTokenCache());
+  const okFetch = async () => new Response(JSON.stringify({ access_token: 't', expires_in: 3600 }));
+  it('accepts the key file as downloaded, with quotes added, or with literal backslash-n', async () => {
+    vi.stubGlobal('fetch', okFetch);
+    const pem = await makeKey();
+    const account = { type: 'service_account', client_email: 'sa@p.iam.gserviceaccount.com', private_key: pem };
+    expect(await adminToken(JSON.stringify(account))).toBe('t');
+    resetTokenCache();
+    expect(await adminToken(JSON.stringify(JSON.stringify({ ...account, client_email: 'b@p.iam.gserviceaccount.com' })))).toBe('t');
+    resetTokenCache();
+    expect(await adminToken(JSON.stringify({ ...account, client_email: 'c@p.iam.gserviceaccount.com', private_key: pem.replace(/\n/g, '\\n') }))).toBe('t');
+  });
+  it('says what is wrong with a bad key', async () => {
+    vi.stubGlobal('fetch', okFetch);
+    await expect(adminToken(JSON.stringify({ type: 'authorized_user', client_email: 'x@y.z', private_key: 'k' }))).rejects.toThrow('not a service-account key');
+    await expect(adminToken(JSON.stringify({ client_email: 'x@y.z' }))).rejects.toThrow('private_key is missing');
+    await expect(adminToken(JSON.stringify({ client_email: 'd@y.z', private_key: '-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----' }))).rejects.toBeInstanceOf(KeyError);
   });
 });

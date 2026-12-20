@@ -12,11 +12,33 @@ const b64url = (input: ArrayBuffer | string) => {
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 };
 
+/** The pasted key could not be used. The message says what is wrong and never contains the key. */
+export class KeyError extends Error {}
+/** Forgets the saved sign-in (used by tests). */
+export const resetTokenCache = () => { cached = null; };
+
+function readAccount(secret: string): ServiceAccount {
+  let parsed: unknown = JSON.parse(secret);
+  if (typeof parsed === 'string') parsed = JSON.parse(parsed); // pasted with an extra layer of quotes
+  const account = parsed as Partial<ServiceAccount> & { type?: string };
+  if (!account || typeof account !== 'object') throw new KeyError('the secret is not a JSON object');
+  if (account.type !== undefined && account.type !== 'service_account') throw new KeyError(`this is a "${String(account.type)}" file, not a service-account key`);
+  if (!account.client_email) throw new KeyError('client_email is missing: paste the whole key file');
+  if (!account.private_key) throw new KeyError('private_key is missing: paste the whole key file');
+  return account as ServiceAccount;
+}
+
+async function importKey(privateKey: string): Promise<CryptoKey> {
+  const body = privateKey.replace(/\\n/g, '\n').replace(/-----[A-Z ]+-----/g, '').replace(/\s+/g, '');
+  let der: Uint8Array;
+  try { der = Uint8Array.from(atob(body), char => char.charCodeAt(0)); } catch { throw new KeyError('private_key is not valid text: copy the file again'); }
+  try { return await crypto.subtle.importKey('pkcs8', der as unknown as ArrayBuffer, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']); } catch { throw new KeyError('private_key could not be read: it is cut off or damaged'); }
+}
+
 export async function adminToken(secret: string): Promise<string> {
   if (cached && cached.expires > Date.now() + 60_000) return cached.token;
-  const account = JSON.parse(secret) as ServiceAccount;
-  const der = Uint8Array.from(atob(account.private_key.replace(/-----[A-Z ]+-----/g, '').replace(/\s+/g, '')), char => char.charCodeAt(0));
-  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  const account = readAccount(secret);
+  const key = await importKey(account.private_key);
   const iat = Math.floor(Date.now() / 1000);
   const unsigned = `${b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${b64url(JSON.stringify({ iss: account.client_email, scope: 'https://www.googleapis.com/auth/datastore', aud: 'https://oauth2.googleapis.com/token', iat, exp: iat + 3600 }))}`;
   const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(unsigned));

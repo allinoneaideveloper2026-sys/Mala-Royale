@@ -11,7 +11,7 @@ import { handleAssistant, handleSearch, handleSimilar } from './assistant';
 import { handleSignals } from './signals';
 import { handleHostAssist } from './hostAssist';
 import { handleCreateOrder } from './orderService';
-import { AdminDb, DbError, adminToken } from './adminFirestore';
+import { AdminDb, DbError, KeyError, adminToken } from './adminFirestore';
 import { VISION_MODEL } from './models';
 
 interface Env extends NotifyEnv, HostAlertEnv {
@@ -208,7 +208,7 @@ export default {
           await db.read(['settings/discounts'], await db.begin());
           status.database = 'ok';
         } catch (error) {
-          status[status.signIn === 'ok' ? 'database' : 'signIn'] = error instanceof DbError ? `failed ${error.step}-${error.status}` : error instanceof SyntaxError ? 'failed key-format (the secret is not valid JSON)' : 'failed';
+          status[status.signIn === 'ok' ? 'database' : 'signIn'] = error instanceof DbError ? `failed ${error.step}-${error.status}` : error instanceof KeyError ? `failed key: ${error.message}` : error instanceof SyntaxError ? 'failed key-format (the secret is not valid JSON)' : `failed ${error instanceof Error ? error.name : 'unknown'}`;
           console.error('health check failed', error instanceof DbError ? error.detail : error);
         }
       }
