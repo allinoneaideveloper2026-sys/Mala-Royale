@@ -16,3 +16,15 @@ describe('social links', () => {
     expect(cleanSocial({ instagram: 'x', facebook: '', whatsapp: '' })).toEqual({ instagram: '', facebook: '', whatsapp: '' });
   });
 });
+
+import { youtubeThumb } from '../src/domain/social';
+describe('studio covers', () => {
+  it('finds YouTube covers and keeps only Cloudinary uploads', () => {
+    expect(youtubeThumb('https://youtu.be/abcdEFG1234')).toBe('https://img.youtube.com/vi/abcdEFG1234/hqdefault.jpg');
+    expect(youtubeThumb('https://www.youtube.com/watch?v=abcdEFG1234')).toContain('abcdEFG1234');
+    expect(youtubeThumb('https://www.instagram.com/reel/abc')).toBe('');
+    const [ok, bad] = cleanStudio([{ title: 'a', url: 'https://instagram.com/reel/a', image: 'https://res.cloudinary.com/x/y.jpg' }, { title: 'b', url: 'https://instagram.com/reel/b', image: 'https://evil.com/y.jpg' }]);
+    expect(ok.image).toContain('cloudinary');
+    expect(bad.image).toBeUndefined();
+  });
+});

@@ -1,6 +1,6 @@
 // Social pages and "Studio" reels. All links are checked here, so only real https links to known sites can be saved or shown.
 export interface SocialLinks { instagram: string; facebook: string; whatsapp: string }
-export interface StudioItem { id: string; title: string; url: string }
+export interface StudioItem { id: string; title: string; url: string; /** Optional cover picture (uploaded by the host). */ image?: string }
 
 const HOSTS: Record<'instagram' | 'facebook' | 'whatsapp' | 'video', RegExp> = {
   instagram: /(^|\.)instagram\.com$/i,
@@ -32,9 +32,21 @@ export function cleanStudio(items: unknown): StudioItem[] {
   return items.slice(0, 30).flatMap((item, index) => {
     const url = cleanLink('video', (item as { url?: unknown })?.url);
     const title = String((item as { title?: unknown })?.title ?? '').trim().slice(0, 80);
-    return url ? [{ id: String((item as { id?: unknown })?.id || `v${index}`), title: title || 'Watch on social media', url }] : [];
+    const image = String((item as { image?: unknown })?.image ?? '');
+    return url ? [{ id: String((item as { id?: unknown })?.id || `v${index}`), title: title || 'Watch on social media', url, ...(image.startsWith('https://res.cloudinary.com/') ? { image } : {}) }] : [];
   });
 }
 
 export const platformOf = (url: string): 'Instagram' | 'Facebook' | 'YouTube' =>
   /instagram\.com/i.test(url) ? 'Instagram' : /youtu/i.test(url) ? 'YouTube' : 'Facebook';
+
+/** YouTube links have a public cover picture. Instagram and Facebook do not, so the host uploads one. */
+export function youtubeThumb(url: string): string {
+  try {
+    const link = new URL(url);
+    const id = link.hostname.includes('youtu.be') ? link.pathname.slice(1) : link.searchParams.get('v') || (/^\/(shorts|embed)\/([\w-]{6,})/.exec(link.pathname)?.[2] ?? '');
+    return /^[\w-]{6,20}$/.test(id) && /youtu/.test(link.hostname) ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : '';
+  } catch {
+    return '';
+  }
+}

@@ -50,7 +50,7 @@ import { createOrderViaServer } from './app/serverOrder';
 import FilterPanel from './components/storefront/FilterPanel';
 import { StudioSection, SocialSection } from './components/storefront/StudioAndSocial';
 import HostStudioPanel from './components/host/HostStudioPanel';
-import { cleanLink, EMPTY_SOCIAL, type SocialLinks, type StudioItem } from './domain/social';
+import { cleanLink, youtubeThumb, EMPTY_SOCIAL, type SocialLinks, type StudioItem } from './domain/social';
 import ToggleSwitch from './components/host/ToggleSwitch';
 import { subscribeSocial, saveSocial, subscribeStudio, saveStudio, setCloudCourierSkipped, undoCloudDeliveryConfirmation, undoCloudItemPaymentVerification, reopenCloudOrder, saveShippingConfig, subscribeShippingConfig, holdCloudOrder, releaseCloudOrderHold, saveUpiSettings, uploadPaymentProof, cacheProducts, refreshProductsFresh, fetchCheckoutQrFresh, resetAiMemory, submitRefundDetails, attachCloudCourierBill, checkDeliveryPincode, createCloudOrder, confirmCloudOrderDelivery, deleteCloudDeliveryAddress, deleteEnquiry, deleteFeedback, deleteProduct, isAuthorizedHost, isConfiguredDeveloper, isConfiguredOwner, markCloudOrderNotAccepted, markCloudOrderDelivered, publishProduct, saveCloudDeliveryAddress, saveAiMemory, saveCategories, saveCloudParcelDetails, saveContactSettings, saveOrderMessage, setEnquiryStatus, setFeedbackStatus, subscribeAiMemory, subscribeCategories, subscribeContactSettings, subscribeFeedback, subscribeCheckoutQr, subscribeEnquiries, subscribeSavedAddresses, subscribeOrders, subscribeProducts, submitCloudOrderForDispatch, submitCloudCourierPayment, submitEnquiry, submitFeedback, updateOrderDelivery, updateProduct, uploadCheckoutQr, uploadProductMedia, verifyCloudPayment } from './domain/firestoreStore';
 import { INITIAL_CATALOG, LOGO_URL, DEFAULT_CATEGORIES, NEW_CATEGORY_VALUE, unitPrice, effectiveStatus, isPurchasable, maxOrderable, linkButtonStyle, STATUS_LABELS, STATUS_COLORS, mediaButtonStyle, whatsAppLink, type HostOrderTab, type HostTab, type SortKey, type CartLine } from './app/shared';
@@ -69,7 +69,7 @@ import ReportPaymentIssue from './components/checkout/ReportPaymentIssue';
 import { isValidUpiId } from './domain/upi';
 import { DEFAULT_SHIPPING, evaluateCourierRules, normalizePincode, parsePrefixes, type ShippingConfig } from './domain/shipping';
 import { PaymentProofCapture, PaymentProofView, ProofCheckBadges, type ProofCheck } from './components/checkout/PaymentProof';
-import { fingerprintFile, isValidUtr, validateProofFile } from './domain/paymentProof';
+import { PAID_HELP, fingerprintFile, isValidUtr, validateProofFile } from './domain/paymentProof';
 import RefundPrompt, { describeRefund } from './components/checkout/RefundPrompt';
 import { CourierBillForm, CourierPaymentForm } from './components/checkout/CourierForms';
 import DeliveryAddressFields from './components/checkout/DeliveryAddressFields';
@@ -1816,8 +1816,10 @@ export default function App() {
       notifyCustomer(order.orderId, 'ORDER_PLACED');
       setPlacedOrder({ orderId: order.orderId, total: payableTotal, phone: deliveryAddress.phone, name: deliveryAddress.fullName });
     } catch (err: any) {
-      const message = err instanceof Error && err.message.includes('permission-denied')
-        ? 'Firestore rejected this action. Check the deployed Firestore rules and signed-in account role.'
+      console.error('Order failed:', err);
+      const denied = err instanceof Error && /permission/i.test(err.message);
+      const message = denied
+        ? `We could not place your order right now because the shop is being upgraded. Please try again in a few minutes. ${PAID_HELP}`
         : err.message;
       alert(message);
       // The most likely reason is that stock changed, so show the customer the current quantities.
@@ -2172,8 +2174,8 @@ export default function App() {
     />
   );
   const studioCards = [
-    ...studio.map(item => ({ id: item.id, title: item.title, url: item.url })),
-    ...products.filter(product => product.reelUrl && cleanLink('video', product.reelUrl)).map(product => ({ id: `p-${product.id}`, title: product.name, url: product.reelUrl as string, productId: product.id })),
+    ...studio.map(item => ({ id: item.id, title: item.title, url: item.url, image: item.image || youtubeThumb(item.url) })),
+    ...products.filter(product => product.reelUrl && cleanLink('video', product.reelUrl)).map(product => ({ id: `p-${product.id}`, title: product.name, url: product.reelUrl as string, image: product.image, productId: product.id })),
   ];
   useEffect(() => { setShownCount(24); }, [searchText, categoryFilter, colorFilter, sortBy, kuchuOnly, wishOnly, onlyInStock]);
 
@@ -2842,7 +2844,7 @@ export default function App() {
             })}
             </>)}
 
-            {hostTab === 'STUDIO' && <HostStudioPanel key={JSON.stringify(social) + studio.length} social={social} studio={studio} onSaveSocial={saveSocial} onSaveStudio={saveStudio} />}
+            {hostTab === 'STUDIO' && <HostStudioPanel key={JSON.stringify(social) + studio.length} social={social} studio={studio} onSaveSocial={saveSocial} onSaveStudio={saveStudio} uploadCover={async file => (await uploadProductMedia([file]))[0].url} />}
 
             {hostTab === 'LEDGER' && (
               <Suspense fallback={<LazyFallback />}><MasterLedger orders={liveOrders} products={products} onSaveDelivery={handleUpdateDelivery} onDeleteRow={handleDeleteOrderRow} /></Suspense>
@@ -3010,9 +3012,9 @@ export default function App() {
             </div>
             {!searchText && !wishOnly && <ProductRail title={tr('Popular right now')} products={popularProducts} onOpen={id => setViewProductId(id)} />}
             {!searchText && !wishOnly && <ProductRail title={tr('Recently viewed')} products={recentProducts} onOpen={id => setViewProductId(id)} />}
-            <HowItWorks />
             <StudioSection cards={studioCards} onOpenProduct={id => focusProduct(id)} tr={tr} />
             <SocialSection links={social} tr={tr} />
+            <HowItWorks />
             {filtersOpen && (
               <div className="mr-drawer-back" onClick={() => setFiltersOpen(false)}>
                 <div className="mr-drawer" role="dialog" aria-label={tr('Filters')} onClick={event => event.stopPropagation()}>

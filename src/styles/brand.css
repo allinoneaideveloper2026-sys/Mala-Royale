@@ -386,7 +386,7 @@ body { background: radial-gradient(1200px 500px at 50% -80px, rgba(217,189,131,.
 .mr-badge:not(.mr-badge-new) { background: #101D38; color: #D9BD83; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
 
 /* Rows centred on wide screens, tidier filter bar, shorter banner */
-.mr-tiles, .mr-colors, .mr-showcase, .mr-rail { justify-content: safe center; }
+.mr-tiles, .mr-colors, .mr-showcase { justify-content: safe center; }
 .mr-filter-right { display: flex; align-items: center; gap: .6rem; margin-left: auto; flex-wrap: wrap; padding: .25rem .5rem; border-radius: 999px; background: #fff; border: 1px solid #e4dccb; }
 .mr-filter-right select { border: 0 !important; background: transparent; font-weight: 600; cursor: pointer; }
 .mr-hero img { max-width: min(630px, 94%); }
@@ -455,4 +455,28 @@ body { background: radial-gradient(1200px 500px at 50% -80px, rgba(217,189,131,.
   .mr-step { padding: .8rem 1rem; }
   .mr-studio-row { scroll-snap-type: x mandatory; }
   .mr-studio-card { flex: 0 0 72vw; scroll-snap-align: start; }
+}
+
+/* Studio cards with cover pictures */
+.mr-studio-card { padding: .6rem; }
+.mr-studio-cover { position: relative; display: block; aspect-ratio: 4 / 5; border-radius: 14px; overflow: hidden; background: linear-gradient(160deg, #263C60, #101D38); }
+.mr-studio-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mr-studio-cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgba(16,29,56,.55)); }
+.mr-studio-play { position: absolute; z-index: 1; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: rgba(250,245,233,.92); color: #101D38; font-size: 1.1rem; box-shadow: 0 6px 18px rgba(0,0,0,.35); padding-left: 3px; }
+.mr-studio-platform { position: absolute; z-index: 1; top: .6rem; left: .6rem; }
+.mr-studio-card strong { padding: 0 .3rem; }
+.mr-studio-actions { padding: 0 .3rem .3rem; }
+
+/* ===== Phone fixes from live screenshots ===== */
+@media (max-width: 720px), (hover: none) and (pointer: coarse) {
+  .mr-hero img { transform: none !important; margin-bottom: .5rem; }
+  .mr-trust { grid-template-columns: repeat(4, 1fr) !important; gap: .4rem; margin-top: .8rem; }
+  .mr-trust-card { padding: .5rem .3rem; text-align: center; align-items: center; border-radius: 14px; }
+  .mr-trust-icon { width: 34px; height: 34px; font-size: 1.1rem; border-radius: 10px; }
+  .mr-trust-card strong { font-size: .68rem; line-height: 1.2; }
+  .mr-showcase > div { flex-basis: calc((100vw - 2.4rem) / 3.2) !important; }
+  .mr-steps { grid-template-columns: repeat(4, 1fr) !important; gap: .4rem; margin-top: 1.4rem; }
+  .mr-step { padding: .9rem .4rem .5rem; text-align: center; border-radius: 14px; }
+  .mr-step h4 { font-size: .7rem; line-height: 1.2; }
+  .mr-step p { display: none; }
 }

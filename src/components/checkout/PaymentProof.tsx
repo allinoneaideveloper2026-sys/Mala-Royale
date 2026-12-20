@@ -46,6 +46,7 @@ export function PaymentProofCapture({
   const [paidAt, setPaidAt] = useState('');
   const [timeStatus, setTimeStatus] = useState<TimeStatus>('unknown');
   const [blocking, setBlocking] = useState('');
+  const [pickError, setPickError] = useState('');
   const [note, setNote] = useState('');
 
   useEffect(() => {
@@ -84,10 +85,24 @@ export function PaymentProofCapture({
           type="file"
           accept="image/*"
           required
-          onChange={event => onFile(event.target.files && event.target.files[0] ? event.target.files[0] : null)}
+          onChange={async event => {
+            const input = event.target;
+            const picked = input.files && input.files[0] ? input.files[0] : null;
+            setPickError('');
+            if (!picked) { onFile(null); return; }
+            try {
+              // Copy the picture into memory now: some phones cancel access to the file after it is chosen.
+              onFile(new File([await picked.arrayBuffer()], picked.name, { type: picked.type }));
+            } catch {
+              onFile(null);
+              input.value = '';
+              setPickError('We could not open that file. Save the payment screenshot to your phone gallery (or take a fresh screenshot) and choose it again.');
+            }
+          }}
           style={{ display: 'block', width: '100%', boxSizing: 'border-box' }}
         />
       </label>
+      {pickError && <p role="alert" style={{ color: '#b00020', margin: 0 }}>{pickError}</p>}
       {preview && <img src={preview} alt="Payment screenshot preview" style={{ maxHeight: '140px', maxWidth: '100%', borderRadius: '6px', border: '1px solid #ddd' }} />}
       {reading && <span role="status" style={{ color: '#555' }}>Reading your screenshot{progress > 0 ? ` (${Math.round(progress * 100)}%)` : '...'} This can take a few seconds.</span>}
       {file && !reading && (

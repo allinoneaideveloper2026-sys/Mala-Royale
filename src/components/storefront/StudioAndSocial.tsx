@@ -1,7 +1,7 @@
 import React from 'react';
 import { platformOf, type SocialLinks, type StudioItem } from '../../domain/social';
 
-export interface StudioCard { id: string; title: string; url: string; productId?: string }
+export interface StudioCard { id: string; title: string; url: string; image?: string; productId?: string }
 
 /** "Mala Royale Studio": reels and videos the host added. Shown only when there is at least one. */
 export function StudioSection({ cards, onOpenProduct, tr }: { cards: StudioCard[]; onOpenProduct: (id: string) => void; tr: (text: string) => string }) {
@@ -13,7 +13,11 @@ export function StudioSection({ cards, onOpenProduct, tr }: { cards: StudioCard[
       <div className="mr-studio-row">
         {cards.map(card => (
           <article key={card.id} className="mr-studio-card">
-            <span className="mr-studio-platform">{platformOf(card.url)}</span>
+            <a className="mr-studio-cover" href={card.url} target="_blank" rel="noopener noreferrer" aria-label={`${tr('Watch')}: ${card.title}`}>
+              {card.image && <img src={card.image} alt="" loading="lazy" />}
+              <span className="mr-studio-play" aria-hidden="true">▶</span>
+              <span className="mr-studio-platform">{platformOf(card.url)}</span>
+            </a>
             <strong>{card.title}</strong>
             <div className="mr-studio-actions">
               <a className="mr-btn" href={card.url} target="_blank" rel="noopener noreferrer">{tr('Watch')}</a>

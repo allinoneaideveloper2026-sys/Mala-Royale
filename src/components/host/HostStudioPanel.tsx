@@ -2,13 +2,15 @@ import React, { useState } from 'react';
 import { cleanLink, cleanSocial, cleanStudio, type SocialLinks, type StudioItem } from '../../domain/social';
 
 /** Host / developer: the shop's social pages and the Studio videos. Everything here is optional. */
-export default function HostStudioPanel({ social, studio, onSaveSocial, onSaveStudio }: {
+export default function HostStudioPanel({ social, studio, onSaveSocial, onSaveStudio, uploadCover }: {
+  uploadCover: (file: File) => Promise<string>;
   social: SocialLinks; studio: StudioItem[];
   onSaveSocial: (links: SocialLinks) => Promise<void>; onSaveStudio: (items: StudioItem[]) => Promise<void>;
 }) {
   const [links, setLinks] = useState<SocialLinks>(social);
   const [items, setItems] = useState<StudioItem[]>(studio);
   const [note, setNote] = useState('');
+  const [uploading, setUploading] = useState('');
   const field: React.CSSProperties = { padding: '0.55rem', borderRadius: '8px', border: '1px solid #ccc', width: '100%', boxSizing: 'border-box' };
   const run = async (action: () => Promise<void>, done: string) => { try { await action(); setNote(done); } catch (error) { setNote(error instanceof Error ? error.message : 'Could not save.'); } };
   return (
@@ -32,6 +34,12 @@ export default function HostStudioPanel({ social, studio, onSaveSocial, onSaveSt
             <input style={field} aria-label="Title" placeholder="Title" value={item.title} maxLength={80} onChange={event => setItems(items.map((row, i) => (i === index ? { ...row, title: event.target.value } : row)))} />
             <input style={field} aria-label="Reel or video link" placeholder="https://www.instagram.com/reel/..." value={item.url} onChange={event => setItems(items.map((row, i) => (i === index ? { ...row, url: event.target.value } : row)))} />
             <button type="button" className="mr-chip" onClick={() => setItems(items.filter((_, i) => i !== index))}>Remove</button>
+            <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '0.6rem', alignItems: 'center', fontSize: '0.85rem' }}>
+              {item.image && <img src={item.image} alt="" style={{ width: '44px', height: '56px', objectFit: 'cover', borderRadius: '8px' }} />}
+              <label>Cover picture (optional): <input type="file" accept="image/*" disabled={uploading === item.id} onChange={event => { const file = event.target.files?.[0]; if (!file) return; setUploading(item.id); void uploadCover(file).then(url => setItems(rows => rows.map(row => (row.id === item.id ? { ...row, image: url } : row)))).catch(error => setNote(error instanceof Error ? error.message : 'Upload failed.')).finally(() => setUploading('')); }} /></label>
+              {uploading === item.id && <span>Uploading...</span>}
+              {item.image && <button type="button" className="mr-chip" onClick={() => setItems(items.map(row => (row.id === item.id ? { id: row.id, title: row.title, url: row.url } : row)))}>Remove cover</button>}
+            </div>
           </div>
         ))}
         <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginTop: '0.6rem' }}>
