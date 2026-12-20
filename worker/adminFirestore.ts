@@ -29,7 +29,8 @@ function readAccount(secret: string): ServiceAccount {
 }
 
 async function importKey(privateKey: string): Promise<CryptoKey> {
-  const body = privateKey.replace(/\\n/g, '\n').replace(/-----[A-Z ]+-----/g, '').replace(/\s+/g, '');
+  // Drop the header lines, any escaped line breaks left over from copying (\\n, \\r, even doubled), and anything that is not key text.
+  const body = privateKey.replace(/-----[A-Z ]+-----/g, '').replace(/\\+[rnt]/g, '').replace(/[^A-Za-z0-9+/=]/g, '');
   let der: Uint8Array;
   try { der = Uint8Array.from(atob(body), char => char.charCodeAt(0)); } catch { throw new KeyError('private_key is not valid text: copy the file again'); }
   try { return await crypto.subtle.importKey('pkcs8', der as unknown as ArrayBuffer, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']); } catch { throw new KeyError('private_key could not be read: it is cut off or damaged'); }

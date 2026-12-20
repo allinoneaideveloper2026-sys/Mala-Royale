@@ -68,6 +68,15 @@ describe('reading the pasted key', () => {
     resetTokenCache();
     expect(await adminToken(JSON.stringify({ ...account, client_email: 'c@p.iam.gserviceaccount.com', private_key: pem.replace(/\n/g, '\\n') }))).toBe('t');
   });
+  it('copes with escaped carriage returns, doubled backslashes and stray quotes', async () => {
+    vi.stubGlobal('fetch', okFetch);
+    const pem = await makeKey();
+    const base = { type: 'service_account', client_email: 'e@p.iam.gserviceaccount.com' };
+    for (const key of [pem.replace(/\n/g, '\\r\\n'), pem.replace(/\n/g, '\\\\n'), `"${pem}"`, pem.replace(/\n/g, ' ')]) {
+      resetTokenCache();
+      expect(await adminToken(JSON.stringify({ ...base, private_key: key }))).toBe('t');
+    }
+  });
   it('says what is wrong with a bad key', async () => {
     vi.stubGlobal('fetch', okFetch);
     await expect(adminToken(JSON.stringify({ type: 'authorized_user', client_email: 'x@y.z', private_key: 'k' }))).rejects.toThrow('not a service-account key');
