@@ -10,7 +10,7 @@ export async function createOrderViaServer(body: Record<string, unknown>): Promi
   if (!token) throw new Error('Sign in with Google first.');
   const response = await fetch('/api/create-order', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
   if (response.status === 501 || response.status === 404) return null;
-  const data = await response.json().catch(() => ({})) as { order?: Order; error?: string };
-  if (!response.ok || !data.order) throw new Error(data.error || 'We could not place the order just now. Please try again. If you have already paid, do not pay again.');
+  const data = await response.json().catch(() => ({})) as { order?: Order; error?: string; code?: string };
+  if (!response.ok || !data.order) throw new Error(`${data.error || 'We could not place the order just now. Please try again. If you have already paid, do not pay again.'}${data.code ? ` (ref: ${data.code})` : ''}`);
   return data.order;
 }

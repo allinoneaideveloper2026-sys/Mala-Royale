@@ -24,13 +24,15 @@ export async function adminToken(secret: string): Promise<string> {
     method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: `grant_type=${encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer')}&assertion=${unsigned}.${b64url(signature)}`,
   });
-  if (!response.ok) throw new Error('Server sign-in to the database failed. Check the FIREBASE_SERVICE_ACCOUNT secret.');
+  if (!response.ok) throw new DbError('sign-in', response.status, (await response.text().catch(() => '')).slice(0, 400));
   const body = await response.json() as { access_token: string; expires_in: number };
   cached = { token: body.access_token, expires: Date.now() + body.expires_in * 1000 };
   return body.access_token;
 }
 
 export class Aborted extends Error {}
+/** A database call that failed. The short code (step and status) is safe to show; the detail only goes to the log. */
+export class DbError extends Error { constructor(public step: string, public status: number, public detail: string) { super(`Database ${step} failed (${status}).`); } }
 
 export class AdminDb {
   constructor(private projectId: string, private token: string) {}
@@ -39,7 +41,7 @@ export class AdminDb {
   private async call<T>(method: string, body: unknown): Promise<T> {
     const response = await fetch(`${this.root}:${method}`, { method: 'POST', headers: { Authorization: `Bearer ${this.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (response.status === 409) throw new Aborted('Database busy.');
-    if (!response.ok) throw new Error(`Database ${method} failed (${response.status}).`);
+    if (!response.ok) throw new DbError(method, response.status, (await response.text().catch(() => '')).slice(0, 400));
     return response.json() as Promise<T>;
   }
   async begin(): Promise<string> { return (await this.call<{ transaction: string }>('beginTransaction', { options: { readWrite: {} } })).transaction; }
