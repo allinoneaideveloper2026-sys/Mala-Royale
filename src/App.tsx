@@ -50,9 +50,9 @@ import { createOrderViaServer } from './app/serverOrder';
 import FilterPanel from './components/storefront/FilterPanel';
 import { StudioSection, SocialSection } from './components/storefront/StudioAndSocial';
 import HostStudioPanel from './components/host/HostStudioPanel';
-import { cleanLink, youtubeThumb, EMPTY_SOCIAL, type SocialLinks, type StudioItem } from './domain/social';
+import { cleanLink, reelIsOn, youtubeThumb, EMPTY_SOCIAL, type SocialLinks, type StudioItem } from './domain/social';
 import ToggleSwitch from './components/host/ToggleSwitch';
-import { subscribeSocial, saveSocial, subscribeStudio, saveStudio, setCloudCourierSkipped, undoCloudDeliveryConfirmation, undoCloudItemPaymentVerification, reopenCloudOrder, saveShippingConfig, subscribeShippingConfig, holdCloudOrder, releaseCloudOrderHold, saveUpiSettings, uploadPaymentProof, cacheProducts, refreshProductsFresh, fetchCheckoutQrFresh, resetAiMemory, submitRefundDetails, attachCloudCourierBill, checkDeliveryPincode, createCloudOrder, confirmCloudOrderDelivery, deleteCloudDeliveryAddress, deleteEnquiry, deleteFeedback, deleteProduct, isAuthorizedHost, isConfiguredDeveloper, isConfiguredOwner, markCloudOrderNotAccepted, markCloudOrderDelivered, publishProduct, saveCloudDeliveryAddress, saveAiMemory, saveCategories, saveCloudParcelDetails, saveContactSettings, saveOrderMessage, setEnquiryStatus, setFeedbackStatus, subscribeAiMemory, subscribeCategories, subscribeContactSettings, subscribeFeedback, subscribeCheckoutQr, subscribeEnquiries, subscribeSavedAddresses, subscribeOrders, subscribeProducts, submitCloudOrderForDispatch, submitCloudCourierPayment, submitEnquiry, submitFeedback, updateOrderDelivery, updateProduct, uploadCheckoutQr, uploadProductMedia, verifyCloudPayment } from './domain/firestoreStore';
+import { setProductReelEnabled, subscribeSocial, saveSocial, subscribeStudio, saveStudio, setCloudCourierSkipped, undoCloudDeliveryConfirmation, undoCloudItemPaymentVerification, reopenCloudOrder, saveShippingConfig, subscribeShippingConfig, holdCloudOrder, releaseCloudOrderHold, saveUpiSettings, uploadPaymentProof, cacheProducts, refreshProductsFresh, fetchCheckoutQrFresh, resetAiMemory, submitRefundDetails, attachCloudCourierBill, checkDeliveryPincode, createCloudOrder, confirmCloudOrderDelivery, deleteCloudDeliveryAddress, deleteEnquiry, deleteFeedback, deleteProduct, isAuthorizedHost, isConfiguredDeveloper, isConfiguredOwner, markCloudOrderNotAccepted, markCloudOrderDelivered, publishProduct, saveCloudDeliveryAddress, saveAiMemory, saveCategories, saveCloudParcelDetails, saveContactSettings, saveOrderMessage, setEnquiryStatus, setFeedbackStatus, subscribeAiMemory, subscribeCategories, subscribeContactSettings, subscribeFeedback, subscribeCheckoutQr, subscribeEnquiries, subscribeSavedAddresses, subscribeOrders, subscribeProducts, submitCloudOrderForDispatch, submitCloudCourierPayment, submitEnquiry, submitFeedback, updateOrderDelivery, updateProduct, uploadCheckoutQr, uploadProductMedia, verifyCloudPayment } from './domain/firestoreStore';
 import { INITIAL_CATALOG, LOGO_URL, DEFAULT_CATEGORIES, NEW_CATEGORY_VALUE, unitPrice, effectiveStatus, isPurchasable, maxOrderable, linkButtonStyle, STATUS_LABELS, STATUS_COLORS, mediaButtonStyle, whatsAppLink, type HostOrderTab, type HostTab, type SortKey, type CartLine } from './app/shared';
 import { WhatsAppIcon, GoogleSignInButton } from './components/common/icons';
 import ProductManagerRow from './components/host/ProductManagerRow';
@@ -112,6 +112,7 @@ export default function App() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [social, setSocial] = useState<SocialLinks>(EMPTY_SOCIAL);
   const [studio, setStudio] = useState<StudioItem[]>([]);
+  const [studioEnabled, setStudioEnabled] = useState(true);
   const [sortBy, setSortBy] = useState<SortKey>('featured');
   const [onlyInStock, setOnlyInStock] = useState(false);
   const [priceBand, setPriceBand] = useState('');
@@ -359,7 +360,7 @@ export default function App() {
   useEffect(() => {
     if (!firebaseConfigured) return undefined;
     const stopSocial = subscribeSocial(setSocial, () => undefined, { live: isStaff });
-    const stopStudio = subscribeStudio(setStudio, () => undefined, { live: isStaff });
+    const stopStudio = subscribeStudio((items, enabled) => { setStudio(items); setStudioEnabled(enabled); }, () => undefined, { live: isStaff });
     return () => { stopSocial(); stopStudio(); };
   }, [isStaff]);
 
@@ -944,7 +945,7 @@ export default function App() {
   // Host Action: Edit or remove a published product
   const handleUpdateProduct = async (
     productId: string,
-    changes: { details?: string; reelUrl?: string; name: string; category: string; price: number; offerPrice?: number; quantity: number; status: ProductStatus; itemCode?: string; color?: string; colorCode?: string; size?: string; categoryCode?: string; patternCode?: string; compatibleKuchuIds?: string[] },
+    changes: { details?: string; reelUrl?: string; reelEnabled?: boolean; name: string; category: string; price: number; offerPrice?: number; quantity: number; status: ProductStatus; itemCode?: string; color?: string; colorCode?: string; size?: string; categoryCode?: string; patternCode?: string; compatibleKuchuIds?: string[] },
   ) => {
     try {
       if (firebaseConfigured) {
@@ -1238,7 +1239,7 @@ export default function App() {
     }
   };
 
-  const handleUpdateKuchu = async (id: string, changes: { details?: string; reelUrl?: string; name: string; price: number; active: boolean }) => {
+  const handleUpdateKuchu = async (id: string, changes: { details?: string; reelUrl?: string; reelEnabled?: boolean; name: string; price: number; active: boolean }) => {
     if (firebaseConfigured) {
       await withTimeout(updateKuchu(id, changes), 30000, 'Saving is taking too long. Check your internet connection and try again.');
       audit('KUCHU_UPDATED', 'kuchu', id, `Kuchu ${changes.name}: ₹${changes.price}, ${changes.active ? 'visible' : 'hidden'}`);
@@ -2173,10 +2174,10 @@ export default function App() {
       ]}
     />
   );
-  const studioCards = [
-    ...studio.map(item => ({ id: item.id, title: item.title, url: item.url, image: item.image || youtubeThumb(item.url) })),
-    ...products.filter(product => product.reelUrl && cleanLink('video', product.reelUrl)).map(product => ({ id: `p-${product.id}`, title: product.name, url: product.reelUrl as string, image: product.image, productId: product.id })),
-  ];
+  const studioCards = studioEnabled ? [
+    ...studio.filter(item => item.enabled !== false).map(item => ({ id: item.id, title: item.title, url: item.url, image: item.image || youtubeThumb(item.url) })),
+    ...products.filter(reelIsOn).map(product => ({ id: `p-${product.id}`, title: product.name, url: product.reelUrl as string, image: product.image, productId: product.id, code: product.itemCode || product.id })),
+  ] : [];
   useEffect(() => { setShownCount(24); }, [searchText, categoryFilter, colorFilter, sortBy, kuchuOnly, wishOnly, onlyInStock]);
 
   const viewProduct = viewProductId ? products.find(product => product.id === viewProductId) : undefined;
@@ -2554,7 +2555,7 @@ export default function App() {
                     ))}
                   </div>
                 )}
-                <input placeholder="Reel / video link (optional): Instagram, Facebook or YouTube" value={newProduct.reelUrl} onChange={e => setNewProduct({ ...newProduct, reelUrl: e.target.value })} style={{ padding: '0.5rem' }} />
+                <input placeholder="Reel link (optional): Instagram, Facebook or YouTube. It is tagged to this saree and shows on its page and in the Studio." value={newProduct.reelUrl} onChange={e => setNewProduct({ ...newProduct, reelUrl: e.target.value })} style={{ padding: '0.5rem' }} />
                 <textarea placeholder={'More details, one per line (Fabric: Silk, Saree length: 5.5 m, Blouse: ..., Wash care: ...)'} value={newProduct.details} onChange={e => setNewProduct({ ...newProduct, details: e.target.value })} rows={3} maxLength={600} style={{ padding: '0.5rem' }} />
                 <textarea placeholder="Product Description" value={newProduct.description} onChange={e => setNewProduct({ ...newProduct, description: e.target.value })} style={{ padding: '0.6rem', gridColumn: '1 / -1' }} />
                 {firebaseConfigured && (
@@ -2844,7 +2845,7 @@ export default function App() {
             })}
             </>)}
 
-            {hostTab === 'STUDIO' && <HostStudioPanel key={JSON.stringify(social) + studio.length} social={social} studio={studio} onSaveSocial={saveSocial} onSaveStudio={saveStudio} uploadCover={async file => (await uploadProductMedia([file]))[0].url} />}
+            {hostTab === 'STUDIO' && <HostStudioPanel key={JSON.stringify(social) + JSON.stringify(studio) + studioEnabled} social={social} studio={studio} studioEnabled={studioEnabled} productReels={products.filter(product => product.reelUrl).map(product => ({ id: product.id, name: product.name, code: product.itemCode || product.id, url: product.reelUrl as string, enabled: product.reelEnabled !== false }))} onToggleProductReel={setProductReelEnabled} onSaveSocial={saveSocial} onSaveStudio={saveStudio} uploadCover={async file => (await uploadProductMedia([file]))[0].url} />}
 
             {hostTab === 'LEDGER' && (
               <Suspense fallback={<LazyFallback />}><MasterLedger orders={liveOrders} products={products} onSaveDelivery={handleUpdateDelivery} onDeleteRow={handleDeleteOrderRow} /></Suspense>
@@ -3409,6 +3410,7 @@ export default function App() {
       {viewProduct && (
         <ProductQuickView
           product={viewProduct}
+          reelUrl={studioEnabled && reelIsOn(viewProduct) ? viewProduct.reelUrl : undefined}
           variants={viewVariants}
           related={viewRelated}
           kuchuList={kuchuList}

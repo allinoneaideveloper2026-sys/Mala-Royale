@@ -1,12 +1,13 @@
 // Social pages and "Studio" reels. All links are checked here, so only real https links to known sites can be saved or shown.
 export interface SocialLinks { instagram: string; facebook: string; whatsapp: string }
-export interface StudioItem { id: string; title: string; url: string; /** Optional cover picture (uploaded by the host). */ image?: string }
+export interface StudioItem { id: string; title: string; url: string; /** Optional cover picture (uploaded by the host). */ image?: string; /** False hides this reel. Missing means on. */ enabled?: boolean }
+export interface StudioData { enabled: boolean; items: StudioItem[] }
 
 const HOSTS: Record<'instagram' | 'facebook' | 'whatsapp' | 'video', RegExp> = {
-  instagram: /(^|\.)instagram\.com$/i,
+  instagram: /(^|\.)(instagram\.com|instagr\.am)$/i,
   facebook: /(^|\.)(facebook\.com|fb\.com|fb\.watch|fb\.me)$/i,
   whatsapp: /(^|\.)(wa\.me|whatsapp\.com)$/i,
-  video: /(^|\.)(instagram\.com|facebook\.com|fb\.watch|fb\.com|youtube\.com|youtu\.be)$/i,
+  video: /(^|\.)(instagram\.com|instagr\.am|facebook\.com|fb\.watch|fb\.com|fb\.me|youtube\.com|youtu\.be)$/i,
 };
 
 /** Returns the cleaned https link, or '' when it is empty or not from the expected site. */
@@ -33,7 +34,7 @@ export function cleanStudio(items: unknown): StudioItem[] {
     const url = cleanLink('video', (item as { url?: unknown })?.url);
     const title = String((item as { title?: unknown })?.title ?? '').trim().slice(0, 80);
     const image = String((item as { image?: unknown })?.image ?? '');
-    return url ? [{ id: String((item as { id?: unknown })?.id || `v${index}`), title: title || 'Watch on social media', url, ...(image.startsWith('https://res.cloudinary.com/') ? { image } : {}) }] : [];
+    return url ? [{ id: String((item as { id?: unknown })?.id || `v${index}`), title: title || 'Watch on social media', url, ...(image.startsWith('https://res.cloudinary.com/') ? { image } : {}), ...((item as { enabled?: unknown })?.enabled === false ? { enabled: false } : {}) }] : [];
   });
 }
 
@@ -50,3 +51,6 @@ export function youtubeThumb(url: string): string {
     return '';
   }
 }
+
+/** A saree's own reel counts only when it has a valid link and has not been switched off. */
+export const reelIsOn = (product: { reelUrl?: string; reelEnabled?: boolean }): boolean => Boolean(product.reelUrl && cleanLink('video', product.reelUrl) && product.reelEnabled !== false);

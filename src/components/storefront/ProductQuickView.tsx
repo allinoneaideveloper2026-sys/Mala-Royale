@@ -26,6 +26,7 @@ export default function ProductQuickView({
   onToggleWish,
   onShare,
   enquiryLink,
+  reelUrl,
   onClose,
   onView,
   courierFor,
@@ -47,6 +48,7 @@ export default function ProductQuickView({
   onToggleWish: () => void;
   onShare: () => void;
   enquiryLink?: string;
+  reelUrl?: string;
   onClose: () => void;
   onView: () => void;
   courierFor: (pincode: string) => CourierDecision;
@@ -133,6 +135,7 @@ export default function ProductQuickView({
               <button type="button" className="mr-btn" disabled={!purchasable} onClick={add}>{added ? `✓ ${tr('Added to bag')}` : tr('Add to bag')}</button>
               <button type="button" className="mr-btn mr-btn-gold" disabled={!purchasable} onClick={onBuy}>{tr('Buy now')}</button>
               <button type="button" className="mr-btn mr-btn-ghost" onClick={onShare}>{tr('Share')}</button>
+              {reelUrl && <a className="mr-btn mr-btn-ghost" href={reelUrl} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}>▶ {tr('Watch reel')}</a>}
               {enquiryLink && <a className="mr-btn mr-btn-ghost" href={enquiryLink} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>💬 {tr('Ask on WhatsApp')}</a>}
             </div>
             {!purchasable && <p role="status" style={{ color: '#b45309' }}>{tr('This item is not available right now.')}</p>}

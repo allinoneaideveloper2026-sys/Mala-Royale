@@ -480,3 +480,5 @@ body { background: radial-gradient(1200px 500px at 50% -80px, rgba(217,189,131,.
   .mr-step h4 { font-size: .7rem; line-height: 1.2; }
   .mr-step p { display: none; }
 }
+
+.mr-studio-code { padding: 0 .3rem; color: #D9BD83; font-size: .75rem; letter-spacing: .03em; }

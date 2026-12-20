@@ -101,6 +101,8 @@ export interface Product {
   details?: string;
   /** Optional Instagram / Facebook / YouTube reel or video about this saree; it also appears in the home page Studio. */
   reelUrl?: string;
+  /** False hides this saree's reel (page and Studio). Missing means on. */
+  reelEnabled?: boolean;
 }
 
 export interface KuchuDesign {

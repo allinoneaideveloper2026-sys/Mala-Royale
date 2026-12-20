@@ -28,3 +28,17 @@ describe('studio covers', () => {
     expect(bad.image).toBeUndefined();
   });
 });
+
+import { reelIsOn } from '../src/domain/social';
+describe('reel switches', () => {
+  it('shows a saree reel only when it has a valid link and is not switched off', () => {
+    expect(reelIsOn({ reelUrl: 'https://www.instagram.com/reel/abc' })).toBe(true);
+    expect(reelIsOn({ reelUrl: 'https://www.instagram.com/reel/abc', reelEnabled: false })).toBe(false);
+    expect(reelIsOn({ reelUrl: 'https://example.com/x' })).toBe(false);
+    expect(reelIsOn({})).toBe(false);
+  });
+  it('keeps the off state of a studio row and accepts instagr.am links', () => {
+    const [row] = cleanStudio([{ title: 'a', url: 'https://instagr.am/reel/a', enabled: false }]);
+    expect(row.enabled).toBe(false);
+  });
+});
