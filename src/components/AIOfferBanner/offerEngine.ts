@@ -65,7 +65,7 @@ export interface OfferInput {
 
 /** Seconds on a category before it counts as an interest signal. */
 export const CATEGORY_INTEREST_SECONDS = 20;
-const NEW_PRODUCT_DAYS = 7;
+const NEW_PRODUCT_DAYS = 30;
 const DISMISS_HOURS = 24;
 const MAX_OFFERS = 4;
 

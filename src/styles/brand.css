@@ -482,3 +482,29 @@ body { background: radial-gradient(1200px 500px at 50% -80px, rgba(217,189,131,.
 }
 
 .mr-studio-code { padding: 0 .3rem; color: #D9BD83; font-size: .75rem; letter-spacing: .03em; }
+
+/* ===== Round of fixes: reel tiles, steps, header, labels ===== */
+.mr-badge-new { background: #D9BD83 !important; color: #101D38 !important; animation: none !important; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.mr-social-icon { display: inline-flex; border-radius: 12px; transition: transform .2s; }
+.mr-social-icon:hover { transform: translateY(-3px); }
+/* Studio tiles: same size as "Pieces worth a second look", on phone and laptop */
+.mr-studio-row, .mr-studio-row[style] { display: flex !important; gap: .7rem; overflow-x: auto; padding: .3rem .2rem .7rem; }
+.mr-studio-card { flex: 0 0 min(150px, 46vw) !important; padding: .4rem !important; border-radius: 12px; gap: .35rem; }
+.mr-studio-cover { aspect-ratio: auto !important; height: 150px; border-radius: 10px; }
+.mr-studio-card strong { font-size: .82rem; line-height: 1.25; }
+.mr-studio-play { width: 40px; height: 40px; font-size: .9rem; }
+.mr-studio-actions { gap: .3rem; }
+.mr-studio-actions .mr-btn { padding: .3rem .7rem; font-size: .75rem; }
+@media (max-width: 720px), (hover: none) and (pointer: coarse) {
+  .mr-studio-card { flex: 0 0 min(150px, 46vw) !important; }
+  /* Ordering steps: four tiles side by side at their normal size, swipe to see them all, nothing hidden */
+  .mr-steps { display: flex !important; overflow-x: auto; scroll-snap-type: x mandatory; gap: .8rem; margin-top: 1.4rem; padding-bottom: .6rem; }
+  .mr-steps > * { flex: 0 0 min(230px, 70vw); scroll-snap-align: start; }
+  .mr-step { padding: 1rem 1.1rem; text-align: left; }
+  .mr-step h4 { font-size: 1rem; }
+  .mr-step p { display: block; }
+  /* Header: logo on the left, icons on the right, search on its own row */
+  .mr-header-row > .mr-logo { order: 1; }
+  .mr-header-row > div:last-child { order: 2; margin-left: auto !important; }
+  .mr-header-row > .mr-search { order: 3; }
+}

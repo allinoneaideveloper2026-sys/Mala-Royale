@@ -3014,7 +3014,6 @@ export default function App() {
             {!searchText && !wishOnly && <ProductRail title={tr('Popular right now')} products={popularProducts} onOpen={id => setViewProductId(id)} />}
             {!searchText && !wishOnly && <ProductRail title={tr('Recently viewed')} products={recentProducts} onOpen={id => setViewProductId(id)} />}
             <StudioSection cards={studioCards} onOpenProduct={id => focusProduct(id)} tr={tr} />
-            <SocialSection links={social} tr={tr} />
             <HowItWorks />
             {filtersOpen && (
               <div className="mr-drawer-back" onClick={() => setFiltersOpen(false)}>
@@ -3373,7 +3372,7 @@ export default function App() {
         />
       )}
       {!isStaff && (
-        <SiteFooter onReport={() => setReportOpen(true)} statsOn={statsOn} onStats={on => { setStatsOn(on); setStatsEnabled(on); }} pages={sitePages} whatsapp={contactNumber} whatsappUrl={contactNumber ? whatsAppLink(contactNumber, 'Hello Mala Royale, I have a question.') : undefined} onOpen={setPageView} tr={tr} />
+        <SiteFooter social={social} onReport={() => setReportOpen(true)} statsOn={statsOn} onStats={on => { setStatsOn(on); setStatsEnabled(on); }} pages={sitePages} whatsapp={contactNumber} whatsappUrl={contactNumber ? whatsAppLink(contactNumber, 'Hello Mala Royale, I have a question.') : undefined} onOpen={setPageView} tr={tr} />
       )}
       {profileOpen && googleUser && (
         <CustomerProfileModal onSignOut={() => { setProfileOpen(false); void handleSignOut(); }} loadError={profileLoadError}

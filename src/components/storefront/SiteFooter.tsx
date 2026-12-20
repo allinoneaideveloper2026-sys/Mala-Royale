@@ -1,3 +1,5 @@
+import { SocialIcons } from './StudioAndSocial';
+import type { SocialLinks } from '../../domain/social';
 import React from 'react';
 import type { SitePageKey, SitePages } from '../../domain/sitePages';
 
@@ -10,6 +12,7 @@ export default function SiteFooter({
   whatsapp,
   whatsappUrl,
   onOpen,
+  social,
   tr,
 }: {
   onReport: () => void;
@@ -19,6 +22,7 @@ export default function SiteFooter({
   whatsapp: string;
   whatsappUrl?: string;
   onOpen: (key: SitePageKey) => void;
+  social?: SocialLinks;
   tr: (text: string) => string;
 }) {
   const link = (key: SitePageKey) => (
@@ -37,6 +41,7 @@ export default function SiteFooter({
           {whatsappUrl
             ? <a href={whatsappUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--mr-gold)', fontWeight: 700 }}>WhatsApp {whatsapp}</a>
             : <button type="button" onClick={() => onOpen('contact')} style={{ background: 'none', border: 0, padding: 0, color: 'var(--mr-gold)', cursor: 'pointer', font: 'inherit', fontWeight: 700 }}>{pages.contact.title}</button>}
+          {social && <SocialIcons links={social} />}
         </div>
         <div>
           <h3 style={{ color: 'var(--mr-gold)', marginTop: 0 }}>{tr('Quick links')}</h3>
