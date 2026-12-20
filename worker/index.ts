@@ -196,7 +196,8 @@ export default {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
 
-    if (url.pathname === '/api/health') return json({ ok: true });
+    // Only yes/no answers, never the secret itself. Open /api/health in a browser to check the set-up.
+    if (url.pathname === '/api/health') return json({ ok: true, serverOrders: Boolean(env.FIREBASE_SERVICE_ACCOUNT), projectId: Boolean(env.FIREBASE_PROJECT_ID), orderRoute: true });
     if (url.pathname === '/api/pincode' && request.method === 'GET') {
       const code = url.searchParams.get('code') || '';
       if (!/^[1-9]\d{5}$/.test(code)) return json({ error: 'Invalid pincode' }, 400);
