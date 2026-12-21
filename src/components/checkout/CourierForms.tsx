@@ -1,3 +1,4 @@
+import { PartnerSelect } from '../orders/ShipmentTrack';
 import React, { useState } from 'react';
 import { useTr } from '../../lang/ui';
 import { Order, CourierBill } from '../../domain/types';
@@ -38,7 +39,7 @@ export function CourierBillForm({
 
   return (
     <form onSubmit={submit} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.5rem', marginTop: '0.8rem' }}>
-      <input aria-label="Courier name" placeholder="Courier name" value={courierName} onChange={event => setCourierName(event.target.value)} required />
+      <PartnerSelect value={courierName} onChange={setCourierName} required />
       <input aria-label="Tracking ID" placeholder="Tracking ID" value={trackingId} onChange={event => setTrackingId(event.target.value)} required />
       <input aria-label="Courier amount in rupees" type="number" min="1" step="0.01" placeholder="Amount (₹)" value={amount} onChange={event => setAmount(event.target.value)} required />
       <button type="submit" disabled={saving} style={{ backgroundColor: '#0288d1', color: '#fff', border: 0, borderRadius: '4px', padding: '0.55rem 0.8rem', cursor: 'pointer', fontWeight: 'bold' }}>

@@ -56,7 +56,7 @@ export function composeMessage(event: NotifyEvent, order: Order, shop: ShopInfo)
   const rejectedTotal = rejectedItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const total = acceptedTotal(order);
   const courier = order.courierBill;
-  const tracking = [courier?.courierName || order.deliveryPartner, courier?.trackingId].filter(Boolean).join(' - tracking ');
+  const tracking = [order.shipment?.partner || courier?.courierName || order.deliveryPartner, order.shipment?.trackingId || courier?.trackingId].filter(Boolean).join(' - tracking ');
 
   let subject = '';
   let status = '';

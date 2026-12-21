@@ -32,8 +32,10 @@ async function importKey(privateKey: string): Promise<CryptoKey> {
   // Drop the header lines, any escaped line breaks left over from copying (\\n, \\r, even doubled), and anything that is not key text.
   const body = privateKey.replace(/-----[A-Z ]+-----/g, '').replace(/\\+[rnt]/g, '').replace(/[^A-Za-z0-9+/=]/g, '');
   let der: Uint8Array;
-  try { der = Uint8Array.from(atob(body), char => char.charCodeAt(0)); } catch { throw new KeyError('private_key is not valid text: copy the file again'); }
-  try { return await crypto.subtle.importKey('pkcs8', der as unknown as ArrayBuffer, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']); } catch { throw new KeyError('private_key could not be read: it is cut off or damaged'); }
+  // A real 2048-bit key is about 1,600 characters of key text and starts with MII. Only these facts are shown, never the key.
+  const facts = `found ${body.length} characters (a real key has about 1,600), starts with MII: ${body.startsWith('MII') ? 'yes' : 'no'}`;
+  try { der = Uint8Array.from(atob(body), char => char.charCodeAt(0)); } catch { throw new KeyError(`private_key is not valid text, ${facts}. Copy the whole file again`); }
+  try { return await crypto.subtle.importKey('pkcs8', der as unknown as ArrayBuffer, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']); } catch { throw new KeyError(`private_key could not be read, ${facts}. It is cut off or damaged`); }
 }
 
 export async function adminToken(secret: string): Promise<string> {

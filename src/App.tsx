@@ -51,8 +51,9 @@ import FilterPanel from './components/storefront/FilterPanel';
 import { StudioSection, SocialSection } from './components/storefront/StudioAndSocial';
 import HostStudioPanel from './components/host/HostStudioPanel';
 import { cleanLink, reelIsOn, youtubeThumb, EMPTY_SOCIAL, type SocialLinks, type StudioItem } from './domain/social';
+import { ShipmentForm, ShipmentInfo, TrackButton } from './components/orders/ShipmentTrack';
 import ToggleSwitch from './components/host/ToggleSwitch';
-import { setProductReelEnabled, subscribeSocial, saveSocial, subscribeStudio, saveStudio, setCloudCourierSkipped, undoCloudDeliveryConfirmation, undoCloudItemPaymentVerification, reopenCloudOrder, saveShippingConfig, subscribeShippingConfig, holdCloudOrder, releaseCloudOrderHold, saveUpiSettings, uploadPaymentProof, cacheProducts, refreshProductsFresh, fetchCheckoutQrFresh, resetAiMemory, submitRefundDetails, attachCloudCourierBill, checkDeliveryPincode, createCloudOrder, confirmCloudOrderDelivery, deleteCloudDeliveryAddress, deleteEnquiry, deleteFeedback, deleteProduct, isAuthorizedHost, isConfiguredDeveloper, isConfiguredOwner, markCloudOrderNotAccepted, markCloudOrderDelivered, publishProduct, saveCloudDeliveryAddress, saveAiMemory, saveCategories, saveCloudParcelDetails, saveContactSettings, saveOrderMessage, setEnquiryStatus, setFeedbackStatus, subscribeAiMemory, subscribeCategories, subscribeContactSettings, subscribeFeedback, subscribeCheckoutQr, subscribeEnquiries, subscribeSavedAddresses, subscribeOrders, subscribeProducts, submitCloudOrderForDispatch, submitCloudCourierPayment, submitEnquiry, submitFeedback, updateOrderDelivery, updateProduct, uploadCheckoutQr, uploadProductMedia, verifyCloudPayment } from './domain/firestoreStore';
+import { saveOrderShipment, setProductReelEnabled, subscribeSocial, saveSocial, subscribeStudio, saveStudio, setCloudCourierSkipped, undoCloudDeliveryConfirmation, undoCloudItemPaymentVerification, reopenCloudOrder, saveShippingConfig, subscribeShippingConfig, holdCloudOrder, releaseCloudOrderHold, saveUpiSettings, uploadPaymentProof, cacheProducts, refreshProductsFresh, fetchCheckoutQrFresh, resetAiMemory, submitRefundDetails, attachCloudCourierBill, checkDeliveryPincode, createCloudOrder, confirmCloudOrderDelivery, deleteCloudDeliveryAddress, deleteEnquiry, deleteFeedback, deleteProduct, isAuthorizedHost, isConfiguredDeveloper, isConfiguredOwner, markCloudOrderNotAccepted, markCloudOrderDelivered, publishProduct, saveCloudDeliveryAddress, saveAiMemory, saveCategories, saveCloudParcelDetails, saveContactSettings, saveOrderMessage, setEnquiryStatus, setFeedbackStatus, subscribeAiMemory, subscribeCategories, subscribeContactSettings, subscribeFeedback, subscribeCheckoutQr, subscribeEnquiries, subscribeSavedAddresses, subscribeOrders, subscribeProducts, submitCloudOrderForDispatch, submitCloudCourierPayment, submitEnquiry, submitFeedback, updateOrderDelivery, updateProduct, uploadCheckoutQr, uploadProductMedia, verifyCloudPayment } from './domain/firestoreStore';
 import { INITIAL_CATALOG, LOGO_URL, DEFAULT_CATEGORIES, NEW_CATEGORY_VALUE, unitPrice, effectiveStatus, isPurchasable, maxOrderable, linkButtonStyle, STATUS_LABELS, STATUS_COLORS, mediaButtonStyle, whatsAppLink, type HostOrderTab, type HostTab, type SortKey, type CartLine } from './app/shared';
 import { WhatsAppIcon, GoogleSignInButton } from './components/common/icons';
 import ProductManagerRow from './components/host/ProductManagerRow';
@@ -1874,6 +1875,12 @@ export default function App() {
     } catch (error) { setSyncError(error instanceof Error ? error.message : 'Could not undo.'); }
   };
 
+  const handleSaveShipment = async (orderId: string, partner: string, trackingId: string) => {
+    if (!firebaseConfigured) throw new Error('This is available only with the live database.');
+    await saveOrderShipment(orderId, partner, trackingId);
+    audit('SHIPMENT_SAVED', 'order', orderId, `${partner} ${trackingId}`.trim());
+  };
+
   const handleToggleCourierSkip = async (order: Order, skip: boolean) => {
     if (!(await askAccept(skip ? `Skip the courier charge for ${order.orderId}?` : `Charge courier for ${order.orderId} again?`, skip ? 'The customer will not be asked to pay a courier charge. Any unpaid courier bill is removed.' : 'You can add a courier bill again.', skip ? 'Skip charge' : 'Charge again'))) return;
     try {
@@ -2830,6 +2837,7 @@ export default function App() {
                     </div>
                   )}
                   {hostOrderTab === 'ACTIVE' && !ord.courierPayment?.verified && <ToggleSwitch checked={Boolean(ord.courierWaived)} label={ord.courierWaived ? 'Courier charge skipped (switch off to charge)' : 'Skip courier charge for this order'} onChange={next => handleToggleCourierSkip(ord, next)} />}
+                  {hostOrderTab === 'ACTIVE' && <ShipmentForm key={`${ord.orderId}-${ord.shipment?.trackingId || ''}`} order={ord} onSave={handleSaveShipment} />}
                   {hostOrderTab === 'ACTIVE' && !ord.courierWaived && <CourierBillForm key={`${ord.orderId}-${ord.courierBill?.billId || 'new'}`} order={ord} onSave={handleCourierReceipt} />}
                   <h4 className="mr-host-step">5. Dispatch and delivery</h4>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.8rem' }}>
@@ -3309,10 +3317,12 @@ export default function App() {
                         {ord.deliveryConfirmed ? `Host confirmed deliverable${ord.deliveryConfirmedAt ? ` · ${new Date(ord.deliveryConfirmedAt).toLocaleString()}` : ''}` : tr('Waiting for host to confirm delivery serviceability')}
                       </p>
                     </div>
+                    {ord.shipment && <ShipmentInfo order={ord} tr={tr} />}
                     {ord.courierBill && (
                       <div style={{ marginTop: '0.6rem', backgroundColor: '#e8f5e9', padding: '0.8rem', borderRadius: '6px', fontSize: '0.9rem' }}>
                         <p style={{ margin: 0 }}>{tr('Courier:')} <strong>{ord.courierBill.courierName}</strong></p>
                         <p style={{ margin: '0.2rem 0' }}>{tr('Tracking ID:')} <strong>{ord.courierBill.trackingId}</strong></p>
+                        <TrackButton shipment={{ partner: ord.courierBill.courierName, trackingId: ord.courierBill.trackingId }} tr={tr} />
                         <p style={{ margin: 0 }}>{tr('Courier Charge:')} <strong>₹{ord.courierBill.amount}</strong></p>
                       </div>
                     )}

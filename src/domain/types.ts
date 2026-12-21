@@ -240,6 +240,8 @@ export interface Order {
   courierBill?: CourierBill;
   courierPayment?: PaymentRecord;
   deliveryPartner?: string;
+  /** Delivery partner and tracking number, saved by the host. */
+  shipment?: { partner: string; trackingId: string };
   deliveryComments?: string;
   rejectionReason?: string;
   rejectionNote?: string;

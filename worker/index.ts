@@ -199,7 +199,7 @@ export default {
 
     // Only yes/no answers, never the secret itself. Open /api/health in a browser to check the set-up.
     if (url.pathname === '/api/health') {
-      const status: Record<string, unknown> = { ok: true, serverOrders: Boolean(env.FIREBASE_SERVICE_ACCOUNT), projectId: Boolean(env.FIREBASE_PROJECT_ID), orderRoute: true };
+      const status: Record<string, unknown> = { ok: true, serverOrders: Boolean(env.FIREBASE_SERVICE_ACCOUNT), projectId: Boolean(env.FIREBASE_PROJECT_ID), orderRoute: true, version: 37 };
       // /api/health?check=orders actually signs in to the database and reads one setting, so a bad key shows up without placing an order.
       if (url.searchParams.get('check') === 'orders' && env.FIREBASE_SERVICE_ACCOUNT && allow(`health:${request.headers.get('CF-Connecting-IP') || 'unknown'}`, 6, 60_000)) {
         try {

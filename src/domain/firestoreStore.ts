@@ -1359,3 +1359,12 @@ export async function saveStudio(items: StudioItem[], enabled: boolean): Promise
 export async function setProductReelEnabled(productId: string, enabled: boolean): Promise<void> {
   await updateDoc(doc(requireFirestore(), 'products', productId), { reelEnabled: enabled });
 }
+
+/** Saves the delivery partner and tracking number for an order, so the customer can open the partner's tracking page. */
+export async function saveOrderShipment(orderId: string, partner: string, trackingId: string): Promise<void> {
+  await updateDoc(doc(requireFirestore(), 'orders', orderId), {
+    shipment: { partner: partner.slice(0, 80), trackingId: trackingId.slice(0, 60) },
+    deliveryPartner: partner.slice(0, 80),
+    updatedAt: new Date().toISOString(),
+  });
+}
