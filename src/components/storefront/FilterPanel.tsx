@@ -7,6 +7,7 @@ const PRICE_BANDS: Array<[string, string]> = [['0-500', 'Under ₹500'], ['500-1
 export interface FilterPanelProps {
   categories: CategoryTile[]; category: string; onCategory: (name: string) => void; totalCount: number;
   kuchu: { count: number; active: boolean; onToggle: () => void };
+  fall?: { count: number; active: boolean; onToggle: () => void };
   colors: ColorTile[]; color: string; onColor: (name: string) => void;
   priceBand: string; onPrice: (band: string) => void;
   toggles: Array<{ label: string; on: boolean; onToggle: () => void }>;
@@ -27,6 +28,7 @@ export default function FilterPanel(p: FilterPanelProps) {
         {categories.map(item => <button key={item.name} type="button" className="mr-fp-item" aria-pressed={p.category === item.name} onClick={() => p.onCategory(p.category === item.name ? 'All' : item.name)}><span>{p.tr(item.name)}</span><span>{item.count}</span></button>)}
         {p.categories.length > 6 && <button type="button" className="mr-fp-more" onClick={() => setAllCategories(value => !value)}>{allCategories ? p.tr('Show fewer') : `${p.tr('Show all')} (${p.categories.length})`}</button>}
         {p.kuchu.count > 0 && <button type="button" className="mr-fp-item mr-fp-kuchu" aria-pressed={p.kuchu.active} onClick={p.kuchu.onToggle}><span>{p.tr('Kuchu available')}</span><span>{p.kuchu.count}</span></button>}
+        {p.fall && p.fall.count > 0 && <button type="button" className="mr-fp-item mr-fp-kuchu" aria-pressed={p.fall.active} onClick={p.fall.onToggle}><span>{p.tr('Zigzag and fall available')}</span><span>{p.fall.count}</span></button>}
       </details>
       {p.colors.length > 0 && (
         <details open className="mr-fp-group">

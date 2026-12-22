@@ -16,7 +16,7 @@ export async function handleCreateOrder(request: Request, env: { FIREBASE_SERVIC
     const db = new AdminDb(env.FIREBASE_PROJECT_ID, await adminToken(env.FIREBASE_SERVICE_ACCOUNT));
     const recent = (await db.whereEquals('orders', 'userId', uid, 50)) as unknown as Order[];
     const productIds = Array.from(new Set(body.items.map(item => String(item.productId))));
-    const kuchuIds = Array.from(new Set(body.items.map(item => item.kuchuId).filter((id): id is string => Boolean(id)).map(String)));
+    const kuchuIds = Array.from(new Set(body.items.flatMap(item => [item.kuchuId, item.fallId]).filter((id): id is string => Boolean(id)).map(String)));
     const utrKey = typeof body.utr === 'string' ? await hash(body.utr) : '';
     const proofKey = body.proofFingerprint ? await hash(`proof:${body.proofFingerprint}`) : '';
     for (let attempt = 0; attempt < 3; attempt += 1) {

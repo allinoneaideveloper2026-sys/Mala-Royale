@@ -8,23 +8,25 @@ export default function KuchuPicker({
   kuchuList,
   selectedId,
   onKuchu,
+  kind = 'KUCHU',
   tr,
 }: {
   product: Product;
   kuchuList: KuchuDesign[];
   selectedId: string;
   onKuchu: (id: string) => void;
+  kind?: 'KUCHU' | 'FALL';
   tr: (text: string) => string;
 }) {
-  const options = compatibleKuchu(product, kuchuList);
+  const options = compatibleKuchu(product, kuchuList, kind);
   if (options.length === 0) return null;
   const selected = options.find(option => option.id === selectedId) || null;
   return (
     <div style={{ margin: '0.6rem 0', display: 'grid', gap: '0.4rem' }}>
       <label style={{ display: 'grid', gap: '0.3rem', fontSize: '0.8rem', fontWeight: 700, color: 'var(--mr-primary)' }}>
-        {tr('Kuchu work')}
+        {kind === 'FALL' ? tr('Zigzag and saree fall (fall and pico)') : tr('Kuchu work')}
         <select value={selected ? selected.id : ''} onChange={event => onKuchu(event.target.value)} style={{ padding: '0.55rem', borderRadius: '8px', border: '1px solid var(--mr-line)', background: '#fff', fontWeight: 400, fontSize: '0.9rem' }}>
-          <option value="">{tr('No Kuchu')}</option>
+          <option value="">{kind === 'FALL' ? tr('No zigzag and fall') : tr('No Kuchu')}</option>
           {options.map(kuchu => <option key={kuchu.id} value={kuchu.id}>{kuchu.name} (+₹{kuchu.price})</option>)}
         </select>
       </label>

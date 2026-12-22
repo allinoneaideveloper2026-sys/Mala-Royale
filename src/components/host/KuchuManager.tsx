@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { KuchuDesign } from '../../domain/types';
-import { cleanKuchuId, validateKuchuId } from '../../domain/kuchu';
+import { designKind, cleanKuchuId, validateKuchuId } from '../../domain/kuchu';
 
 /** "Upload Kuchu Section": add Kuchu designs (ID, name, price, several photos) and manage the common Kuchu list. */
 export default function KuchuManager({
@@ -14,6 +14,7 @@ export default function KuchuManager({
   onUpdate: (id: string, changes: { name: string; price: number; active: boolean }) => Promise<void>;
   onDelete: (kuchu: KuchuDesign) => Promise<void>;
 }) {
+  const [kind, setKind] = useState<'KUCHU' | 'FALL'>('KUCHU');
   const [id, setId] = useState('');
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
@@ -27,9 +28,9 @@ export default function KuchuManager({
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     const priceValue = Number(price);
-    const problem = validateKuchuId(id, list);
+    const problem = validateKuchuId(id, list, undefined, kind);
     if (problem) { setError(problem); return; }
-    if (!name.trim()) { setError('Enter the Kuchu name.'); return; }
+    if (!name.trim()) { setError('Enter the design name.'); return; }
     if (!Number.isFinite(priceValue) || priceValue <= 0) { setError('Enter a price greater than zero.'); return; }
     if (files.length === 0) { setError('Add at least one photo so customers can preview the design.'); return; }
     if (files.length > 8) { setError('Use at most 8 photos.'); return; }
@@ -62,12 +63,16 @@ export default function KuchuManager({
 
   return (
     <div style={{ backgroundColor: '#fff', padding: '1.2rem', border: '1px solid #ddd', borderRadius: '8px', marginBottom: '2rem' }}>
-      <h3 style={{ margin: '0 0 0.6rem' }}>Upload Kuchu Section</h3>
+      <h3 style={{ margin: '0 0 0.6rem' }}>Upload custom work: Kuchu and Zigzag and saree fall</h3>
       <p style={{ margin: '0 0 0.8rem', color: '#666', fontSize: '0.9rem' }}>
         Add each Kuchu design once. When you upload or edit a saree, tick the Kuchu designs that suit it. Customers can then pick one (or none) on that saree.
       </p>
       <form onSubmit={submit} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '0.6rem', alignItems: 'center' }}>
-        <input aria-label="Kuchu ID" placeholder="Kuchu ID (e.g. KCH03) *" value={id} onChange={e => setId(cleanKuchuId(e.target.value))} maxLength={12} required style={{ padding: '0.55rem', fontFamily: 'monospace' }} />
+        <select aria-label="Type of add-on" value={kind} onChange={e => { const next = e.target.value as 'KUCHU' | 'FALL'; setKind(next); setId(current => (next === 'FALL' && !current.startsWith('FALL') ? 'FALL' : next === 'KUCHU' && current.startsWith('FALL') ? '' : current)); }} style={{ padding: '0.5rem' }}>
+          <option value="KUCHU">Kuchu work</option>
+          <option value="FALL">Zigzag and saree fall (fall and pico)</option>
+        </select>
+        <input aria-label="Kuchu ID" placeholder={kind === 'FALL' ? 'ID starting FALL (e.g. FALL01) *' : 'Kuchu ID (e.g. KCH03) *'} value={id} onChange={e => setId(cleanKuchuId(e.target.value))} maxLength={12} required style={{ padding: '0.55rem', fontFamily: 'monospace' }} />
         <input aria-label="Kuchu name" placeholder="Kuchu name *" value={name} onChange={e => setName(e.target.value)} maxLength={60} required style={{ padding: '0.55rem' }} />
         <input aria-label="Kuchu price" type="number" min="1" step="0.01" placeholder="Price (₹) *" value={price} onChange={e => setPrice(e.target.value)} required style={{ padding: '0.55rem' }} />
         <label style={{ display: 'grid', gap: '0.25rem', fontSize: '0.85rem' }}>
@@ -79,7 +84,7 @@ export default function KuchuManager({
       {error && <p role="alert" style={{ color: '#b00020', fontSize: '0.85rem' }}>{error}</p>}
 
       <div style={{ display: 'grid', gap: '0.5rem', marginTop: '1rem' }}>
-        <strong>Kuchu designs ({list.length})</strong>
+        <strong>Custom work designs ({list.length})</strong>
         {list.length === 0 && <span style={{ color: '#666' }}>None yet.</span>}
         {list.map(kuchu => (
           <div key={kuchu.id} style={{ display: 'flex', flexWrap: 'wrap', gap: '0.7rem', alignItems: 'center', padding: '0.5rem', border: '1px solid #eee', borderRadius: '8px', opacity: kuchu.active ? 1 : 0.6 }}>

@@ -26,6 +26,8 @@ export default function OrderLines({
               <strong>{item.name}</strong>
               {item.color && <span style={{ marginLeft: '0.4rem', fontSize: '0.78rem', padding: '0.1rem 0.5rem', borderRadius: '999px', background: 'var(--mr-tint-strong)', color: 'var(--mr-primary)', fontWeight: 'bold' }}>{item.color}</span>}
               {item.kuchuName && <div style={{ fontSize: '0.78rem', color: 'var(--mr-primary)' }}>Kuchu: {item.kuchuName} <code>{item.kuchuId}</code> (+₹{item.kuchuPrice}){item.threadColor ? ` · Thread: ${item.threadColor}` : ''}</div>}
+              {item.fallName && <div style={{ fontSize: '0.78rem', color: 'var(--mr-primary)' }}>Zigzag and fall: {item.fallName} <code>{item.fallId}</code> (+₹{item.fallPrice})</div>}
+              {item.kuchuName && item.fallName && <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#7a5a00' }}>Ready-to-drape: fall, pico and Kuchu work</div>}
               <div style={{ fontSize: '0.8rem', color: '#555' }}>
                 {item.itemCode && <code style={{ marginRight: '0.5rem' }}>{item.itemCode}</code>}
                 × {item.quantity} · ₹{lineAmount(item)}

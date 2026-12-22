@@ -3,7 +3,7 @@
 // the database here; whatever the browser says about them is ignored (except the total the customer saw, which must still match).
 import { isAddressComplete } from '../src/domain/address';
 import { bestDiscount, parseRules } from '../src/domain/discounts';
-import { itemCodeWithKuchu, lineRegularPrice, lineUnitPrice } from '../src/domain/kuchu';
+import { designKind, itemCodeWithKuchu, lineRegularPrice, lineUnitPrice } from '../src/domain/kuchu';
 import { newConsent } from '../src/domain/notifications';
 import { PAID_HELP, isProofUrl, isValidUtr } from '../src/domain/paymentProof';
 import { evaluateCourierRules, DEFAULT_SHIPPING, type ShippingConfig } from '../src/domain/shipping';
@@ -12,7 +12,7 @@ import type { CustomerAddress, KuchuDesign, Order, PaymentRecord, Product } from
 export class OrderError extends Error {}
 
 export interface OrderRequest {
-  items: Array<{ productId: string; quantity: number; kuchuId?: string }>;
+  items: Array<{ productId: string; quantity: number; kuchuId?: string; fallId?: string }>;
   expectedTotal: number;
   discountAmount: number;
   address: CustomerAddress;
@@ -63,14 +63,20 @@ export function planOrder(input: PlanInput): OrderPlan {
     const product = products.get(String(asked.productId));
     if (!product) throw new OrderError(`An item in your cart is no longer available. Please refresh the page and try again. ${PAID_HELP}`);
     const design = asked.kuchuId ? kuchu.get(String(asked.kuchuId)) : undefined;
-    if (asked.kuchuId && (!design || design.active === false || !(product.compatibleKuchuIds || []).includes(String(asked.kuchuId)))) {
+    if (asked.kuchuId && (!design || design.active === false || designKind(design) !== 'KUCHU' || !(product.compatibleKuchuIds || []).includes(String(asked.kuchuId)))) {
       throw new OrderError(`The Kuchu design for "${product.name}" is no longer available. Please choose again. ${PAID_HELP}`);
     }
-    const code = design ? itemCodeWithKuchu(product.itemCode, design.id) : product.itemCode;
+    const fall = asked.fallId ? kuchu.get(String(asked.fallId)) : undefined;
+    if (asked.fallId && (!fall || fall.active === false || designKind(fall) !== 'FALL' || !(product.compatibleKuchuIds || []).includes(String(asked.fallId)))) {
+      throw new OrderError(`The zigzag and fall choice for "${product.name}" is no longer available. Please choose again. ${PAID_HELP}`);
+    }
+    const withKuchu = design ? itemCodeWithKuchu(product.itemCode, design.id) : product.itemCode;
+    const code = fall ? itemCodeWithKuchu(withKuchu, fall.id) : withKuchu;
     lines.push({
-      productId: product.id, name: product.name, price: lineUnitPrice(product, design), regularPrice: lineRegularPrice(product, design), quantity,
+      productId: product.id, name: product.name, price: lineUnitPrice(product, design, fall), regularPrice: lineRegularPrice(product, design, fall), quantity,
       ...(product.color ? { color: product.color } : {}), ...(code ? { itemCode: code } : {}), ...(product.image ? { image: product.image } : {}),
       ...(design ? { kuchuId: design.id, kuchuName: design.name, kuchuPrice: design.price } : {}),
+      ...(fall ? { fallId: fall.id, fallName: fall.name, fallPrice: fall.price } : {}),
     });
   }
   const subtotal = lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
@@ -117,7 +123,7 @@ export function planOrder(input: PlanInput): OrderPlan {
     address: { ...address, country: text(address.country, 60).trim() || 'India', consentTimestamp: nowIso },
     itemPayment, createdAt: nowIso, updatedAt: nowIso,
     courierRule: courier.rule, courierWaived: courier.waived, courierRuleReason: courier.reason,
-    ...(lines.some(line => line.kuchuId) ? { finalSaleAcceptedAt: nowIso } : {}),
+    ...(lines.some(line => line.kuchuId || line.fallId) ? { finalSaleAcceptedAt: nowIso } : {}),
     ...(consentInput ? { consent: newConsent({ email: text(consentInput.email, 120), whatsapp: text(consentInput.whatsapp, 20), consentEmail: consentInput.consentEmail === true, consentWhatsapp: consentInput.consentWhatsapp === true, consentPromos: consentInput.consentPromos === true }, nowIso) } : {}),
     ...(discount ? { discount, subtotal } : {}),
     ...(input.customerId ? { customerId: input.customerId } : {}),

@@ -208,6 +208,10 @@ export interface OrderLine {
   kuchuId?: string;
   kuchuName?: string;
   kuchuPrice?: number;
+  /** Zigzag and saree fall chosen with this saree (the price already includes it). */
+  fallId?: string;
+  fallName?: string;
+  fallPrice?: number;
   threadColor?: string;
   status?: 'ACTIVE' | 'REJECTED';
   rejectionReason?: string;

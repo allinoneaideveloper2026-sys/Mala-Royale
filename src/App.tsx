@@ -63,7 +63,7 @@ import UpiPayBox from './components/checkout/UpiPayBox';
 import ConfirmDialog, { type DialogResult, type DialogReason } from './components/host/ConfirmDialog';
 import { saveHostAlertSettings, subscribeHostAlertSettings, ensureCustomerProfile, saveCustomerProfile, setPrimaryAddress, subscribeCustomerProfile, saveDiscounts, subscribeDiscounts, savePopular, subscribePopular, saveSitePages, subscribeSitePages, deleteKuchu, publishKuchu, refreshKuchuFresh, rejectCloudOrderItem, subscribeKuchu, updateKuchu } from './domain/firestoreStore';
 import KuchuManager from './components/host/KuchuManager';
-import { FINAL_SALE_HEADLINE, choiceKey, compatibleKuchu, itemCodeWithKuchu, lineKey, lineUnitPrice, lineRegularPrice } from './domain/kuchu';
+import { FINAL_SALE_HEADLINE, choiceKey, designKind, compatibleKuchu, itemCodeWithKuchu, lineKey, lineUnitPrice, lineRegularPrice } from './domain/kuchu';
 import { deleteHostRecord, deleteOrderForever, getMyHostRecord, logAudit, restoreOrder, saveHostRecord, setHostActive, softDeleteOrder, subscribeAuditLog, subscribeHostRecords, validateHostRecord } from './domain/adminStore';
 import { useOrderUpdates } from './app/orderUpdates';
 import ReportPaymentIssue from './components/checkout/ReportPaymentIssue';
@@ -109,6 +109,7 @@ export default function App() {
   const [products, setProducts] = useState<Product[]>(firebaseConfigured ? [] : INITIAL_CATALOG);
   const [categoryFilter, setCategoryFilter] = useState<string>('All');
   const [kuchuOnly, setKuchuOnly] = useState(false);
+  const [fallOnly, setFallOnly] = useState(false);
   const [kuchuInfoOpen, setKuchuInfoOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [social, setSocial] = useState<SocialLinks>(EMPTY_SOCIAL);
@@ -163,6 +164,7 @@ export default function App() {
   const [replyBusy, setReplyBusy] = useState('');
   const [kuchuList, setKuchuList] = useState<KuchuDesign[]>([]);
   const [kuchuChoice, setKuchuChoice] = useState<Record<string, string>>({});
+  const [fallChoice, setFallChoice] = useState<Record<string, string>>({});
   const [colorSuggestions, setColorSuggestions] = useState<PaletteColor[]>([]);
   const [lastPublished, setLastPublished] = useState<Product | null>(null);
   const [newProduct, setNewProduct] = useState({ name: '', category: 'Sarees', price: '', offerPrice: '', quantity: '1', description: '', details: '', reelUrl: '', image: '', categoryCode: '', patternCode: '', color: '', size: '', kuchuCode: '', itemCode: '', compatibleKuchuIds: [] as string[] });
@@ -194,7 +196,7 @@ export default function App() {
   const [enquiryError, setEnquiryError] = useState('');
   const [lastEnquiryAt, setLastEnquiryAt] = useState(0);
   // Always price the cart from the live catalog so host price changes apply immediately.
-  const cart: CartLine[] = cartLines.map(line => ({ ...line, product: products.find(product => product.id === line.product.id) || line.product, ...(line.kuchu ? { kuchu: kuchuList.find(item => item.id === line.kuchu?.id) || line.kuchu } : {}) }));
+  const cart: CartLine[] = cartLines.map(line => ({ ...line, product: products.find(product => product.id === line.product.id) || line.product, ...(line.kuchu ? { kuchu: kuchuList.find(item => item.id === line.kuchu?.id) || line.kuchu } : {}), ...(line.fall ? { fall: kuchuList.find(item => item.id === line.fall?.id) || line.fall } : {}) }));
   const unavailableLines = cart.filter(line => !products.some(product => product.id === line.product.id) || !isPurchasable(line.product) || line.quantity > maxOrderable(line.product) || (line.kuchu ? !compatibleKuchu(line.product, kuchuList).some(item => item.id === line.kuchu?.id) : false));
   const [checkoutStep, setCheckoutStep] = useState<1 | 2 | 3>(1);
   const [courierPolicyAccepted, setCourierPolicyAccepted] = useState(false);
@@ -1566,25 +1568,26 @@ export default function App() {
     if (cartRestored.current || products.length === 0) return;
     cartRestored.current = true;
     try {
-      const saved = JSON.parse(window.localStorage.getItem('mala-royale:bag') || '[]') as Array<{ id: string; q: number; k?: string }>;
+      const saved = JSON.parse(window.localStorage.getItem('mala-royale:bag') || '[]') as Array<{ id: string; q: number; k?: string; f?: string }>;
       const lines = saved.flatMap(entry => {
         const product = products.find(item => item.id === entry.id);
         if (!product || !isPurchasable(product)) return [];
         const kuchu = entry.k ? kuchuList.find(item => item.id === entry.k && item.active) : undefined;
         const quantity = Math.min(Math.max(1, Math.floor(Number(entry.q) || 1)), maxOrderable(product));
-        return [{ product, quantity, ...(kuchu ? { kuchu } : {}) } as CartLine];
+        const fall = entry.f ? kuchuList.find(item => item.id === entry.f && item.active) : undefined;
+        return [{ product, quantity, ...(kuchu ? { kuchu } : {}), ...(fall ? { fall } : {}) } as CartLine];
       });
       if (lines.length) setCart(current => current.length ? current : lines);
     } catch { /* unreadable saved bag: start empty */ }
   }, [products, kuchuList]);
   useEffect(() => {
     if (!cartRestored.current) return;
-    try { window.localStorage.setItem('mala-royale:bag', JSON.stringify(cartLines.map(line => ({ id: line.product.id, q: line.quantity, ...(line.kuchu ? { k: line.kuchu.id } : {}) })))); } catch { /* storage blocked */ }
+    try { window.localStorage.setItem('mala-royale:bag', JSON.stringify(cartLines.map(line => ({ id: line.product.id, q: line.quantity, ...(line.kuchu ? { k: line.kuchu.id } : {}), ...(line.fall ? { f: line.fall.id } : {}) })))); } catch { /* storage blocked */ }
   }, [cartLines]);
 
-  type KuchuSelection = { kuchu?: KuchuDesign };
+  type KuchuSelection = { kuchu?: KuchuDesign; fall?: KuchuDesign };
   const addToCart = (product: Product, selection?: KuchuSelection) => isPurchasable(product) && setCart(current => {
-    const candidate: CartLine = { product, quantity: 1, ...(selection?.kuchu ? { kuchu: selection.kuchu } : {}) };
+    const candidate: CartLine = { product, quantity: 1, ...(selection?.kuchu ? { kuchu: selection.kuchu } : {}), ...(selection?.fall ? { fall: selection.fall } : {}) };
     const key = lineKey(candidate);
     const limit = maxOrderable(products.find(item => item.id === product.id) || product);
     const sameProduct = current.filter(line => line.product.id === product.id).reduce((sum, line) => sum + line.quantity, 0);
@@ -1621,17 +1624,19 @@ export default function App() {
     addToCart(product, selection);
     trackCartAndSignal(product.id, product.category);
     setJustAdded(product.id);
-    setBagToast({ text: `${product.name}${selection?.kuchu ? ` + ${selection.kuchu.name}` : ''} added to your bag.`, id: Date.now() });
+    setBagToast({ text: `${product.name}${selection?.kuchu ? ` + ${selection.kuchu.name}` : ''}${selection?.fall ? ` + ${selection.fall.name}` : ''} added to your bag.`, id: Date.now() });
     return true;
   };
   const selectedKuchuFor = (product: Product): KuchuDesign | null => compatibleKuchu(product, kuchuList).find(item => item.id === kuchuChoice[choiceKey(product)]) || null;
+  const selectedFallFor = (product: Product): KuchuDesign | null => compatibleKuchu(product, kuchuList, 'FALL').find(item => item.id === fallChoice[choiceKey(product)]) || null;
   const selectionFor = (product: Product): KuchuSelection => {
     const kuchu = selectedKuchuFor(product);
-    return kuchu ? { kuchu } : {};
+    const fall = selectedFallFor(product);
+    return { ...(kuchu ? { kuchu } : {}), ...(fall ? { fall } : {}) };
   };
   const cartCount = cart.reduce((count, line) => count + line.quantity, 0);
-  const cartTotal = cart.reduce((sum, line) => sum + lineUnitPrice(line.product, line.kuchu) * line.quantity, 0);
-  const cartHasKuchu = cart.some(line => Boolean(line.kuchu));
+  const cartTotal = cart.reduce((sum, line) => sum + lineUnitPrice(line.product, line.kuchu, line.fall) * line.quantity, 0);
+  const cartHasKuchu = cart.some(line => Boolean(line.kuchu || line.fall));
   // The host's offers: the best live one that fits this bag is taken off automatically.
   const discountApplied = bestDiscount(cartTotal, discountRules, Date.now());
   const discountAmount = discountApplied ? discountApplied.amount : 0;
@@ -1730,7 +1735,7 @@ export default function App() {
       } else {
         proofUrl = URL.createObjectURL(paymentProof);
       }
-      const orderItems = cart.map(line => ({ productId: line.product.id, name: line.product.name, price: lineUnitPrice(line.product, line.kuchu), regularPrice: lineRegularPrice(line.product, line.kuchu), quantity: line.quantity, ...(line.product.color ? { color: line.product.color } : {}), ...((line.kuchu ? itemCodeWithKuchu(line.product.itemCode, line.kuchu.id) : line.product.itemCode) ? { itemCode: line.kuchu ? itemCodeWithKuchu(line.product.itemCode, line.kuchu.id) : line.product.itemCode } : {}), ...(line.product.image ? { image: line.product.image } : {}), ...(line.kuchu ? { kuchuId: line.kuchu.id, kuchuName: line.kuchu.name, kuchuPrice: line.kuchu.price } : {}) }));
+      const orderItems = cart.map(line => ({ productId: line.product.id, name: line.product.name, price: lineUnitPrice(line.product, line.kuchu, line.fall), regularPrice: lineRegularPrice(line.product, line.kuchu), quantity: line.quantity, ...(line.product.color ? { color: line.product.color } : {}), ...((line.kuchu ? itemCodeWithKuchu(line.product.itemCode, line.kuchu.id) : line.product.itemCode) ? { itemCode: line.kuchu ? itemCodeWithKuchu(line.product.itemCode, line.kuchu.id) : line.product.itemCode } : {}), ...(line.product.image ? { image: line.product.image } : {}), ...(line.kuchu ? { kuchuId: line.kuchu.id, kuchuName: line.kuchu.name, kuchuPrice: line.kuchu.price } : {}), ...(line.fall ? { fallId: line.fall.id, fallName: line.fall.name, fallPrice: line.fall.price } : {}) }));
       const deliveryAddress: CustomerAddress = {
         ...address,
         country: address.country?.trim() || 'India',
@@ -1738,14 +1743,16 @@ export default function App() {
         consentTimestamp: new Date().toISOString(),
       };
       const serverBody = {
-        items: cart.map(line => ({ productId: line.product.id, quantity: line.quantity, ...(line.kuchu ? { kuchuId: line.kuchu.id } : {}) })),
+        items: cart.map(line => ({ productId: line.product.id, quantity: line.quantity, ...(line.kuchu ? { kuchuId: line.kuchu.id } : {}), ...(line.fall ? { fallId: line.fall.id } : {}) })),
         expectedTotal: payableTotal, discountAmount: discountApplied?.amount || 0, address: deliveryAddress,
         courierNoticeAccepted: courierPolicyAccepted, utr: utr.trim(), screenshotUrl: proofUrl, proofFingerprint,
         proofCheck: proofCheck ? (({ blocking: _ignored, ...storable }) => storable)(proofCheck) : undefined,
         consent: { email: contactEmail, whatsapp: address.phone, consentEmail, consentWhatsapp, consentPromos },
       };
       const order = firebaseConfigured
-        ? (await createOrderViaServer(serverBody)) ?? await createCloudOrder(
+        ? (await createOrderViaServer(serverBody)) ?? await (async () => {
+          if (cart.some(line => line.fall)) throw new Error('Orders with zigzag and fall need the new ordering system, which is not ready yet. Please try again in a few minutes. Already paid? Do not pay again.');
+          return createCloudOrder(
           customerUid,
           orderItems,
           payableTotal,
@@ -1760,7 +1767,8 @@ export default function App() {
           newConsent({ email: contactEmail, whatsapp: address.phone, consentEmail, consentWhatsapp, consentPromos }, new Date().toISOString()),
           discountApplied || undefined,
           customerProfile?.customerId,
-        )
+          );
+        })()
         : globalOrderBook.createOrder(
           userEmail,
           orderItems,
@@ -2121,8 +2129,10 @@ export default function App() {
   const colorTiles: ColorTile[] = Array.from(colorMap.values()).sort((left, right) => right.count - left.count);
   const scrollToCatalog = () => window.setTimeout(() => document.getElementById('mr-catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
 
-  const hasKuchu = (product: Product) => (product.compatibleKuchuIds || []).some(id => kuchuList.some(item => item.id === id && item.active));
+  const hasKuchu = (product: Product) => compatibleKuchu(product, kuchuList).length > 0;
+  const hasFall = (product: Product) => compatibleKuchu(product, kuchuList, 'FALL').length > 0;
   const kuchuCount = products.filter(hasKuchu).length;
+  const fallCount = products.filter(hasFall).length;
   const showKuchuSarees = () => { setCustomerTab('SHOP'); setKuchuOnly(true); setKuchuInfoOpen(true); scrollToCatalog(); };
 
   const filteredProducts = (() => {
@@ -2144,6 +2154,7 @@ export default function App() {
     }
     if (colorFilter) list = list.filter(product => product.color === colorFilter);
     if (kuchuOnly) list = list.filter(hasKuchu);
+    if (fallOnly) list = list.filter(hasFall);
     if (priceBand) { const [low, high] = priceBand.split('-').map(Number); list = list.filter(product => unitPrice(product) >= low && unitPrice(product) < high); }
     if (wishOnly) list = list.filter(product => wishlist.has(product.id));
     if (onlyInStock) list = list.filter(isPurchasable);
@@ -2166,12 +2177,13 @@ export default function App() {
     return { key: group.key, variants: group.variants, product: shown };
   });
   const groupedProducts = allGroups.slice(0, shownCount);
-  const clearAll = () => { setCategoryFilter('All'); setKuchuOnly(false); setColorFilter(''); setPriceBand(''); setOnlyInStock(false); setOnlyOffers(false); setWishOnly(false); };
+  const clearAll = () => { setCategoryFilter('All'); setKuchuOnly(false); setFallOnly(false); setColorFilter(''); setPriceBand(''); setOnlyInStock(false); setOnlyOffers(false); setWishOnly(false); };
   const renderFilters = () => (
     <FilterPanel
       tr={tr} categories={categoryTiles} category={categoryFilter} totalCount={products.length}
       onCategory={name => withViewTransition(() => setCategoryFilter(name))}
       kuchu={{ count: kuchuCount, active: kuchuOnly, onToggle: () => { if (kuchuOnly) setKuchuOnly(false); else showKuchuSarees(); } }}
+      fall={{ count: fallCount, active: fallOnly, onToggle: () => withViewTransition(() => setFallOnly(value => !value)) }}
       colors={colorTiles} color={colorFilter} onColor={name => withViewTransition(() => setColorFilter(name))}
       priceBand={priceBand} onPrice={band => withViewTransition(() => setPriceBand(band))}
       toggles={[
@@ -2305,7 +2317,7 @@ export default function App() {
       <SiteHeader
         links={isStaff ? [{ label: sitePages.about.title, onClick: () => setPageView('about') }, { label: sitePages.contact.title, onClick: () => setPageView('contact') }] : []}
         account={{ signedIn: Boolean(googleUser), label: googleUser ? (customerProfile?.name || googleUser.email || tr('Profile')) : tr('Sign in'), text: isStaff && googleUser ? tr('Sign out') : undefined, onClick: () => { if (firebaseLoading) return; if (!googleUser) void handleGoogleSignIn(); else if (isStaff) void handleSignOut(); else setProfileOpen(true); } }}
-        onHome={() => { setCustomerTab('SHOP'); withViewTransition(() => { setCategoryFilter('All'); setWishOnly(false); setKuchuOnly(false); setPriceBand(''); setColorFilter(''); setSearchText(''); }); }}
+        onHome={() => { setCustomerTab('SHOP'); withViewTransition(() => { setCategoryFilter('All'); setWishOnly(false); setKuchuOnly(false); setFallOnly(false); setPriceBand(''); setColorFilter(''); setSearchText(''); }); }}
         search={searchText}
         onSearch={value => { setCustomerTab('SHOP'); setSearchText(value); }}
         wishlistCount={wishlist.ids.length}
@@ -2525,7 +2537,7 @@ export default function App() {
                           <label key={kuchu.id} style={{ display: 'inline-flex', gap: '0.4rem', alignItems: 'center', padding: '0.3rem 0.6rem', border: '1px solid #ddd', borderRadius: '8px', background: '#fff', cursor: 'pointer', fontSize: '0.85rem' }}>
                             <input type="checkbox" checked={newProduct.compatibleKuchuIds.includes(kuchu.id)} onChange={event => setNewProduct({ ...newProduct, compatibleKuchuIds: event.target.checked ? [...newProduct.compatibleKuchuIds, kuchu.id] : newProduct.compatibleKuchuIds.filter(id => id !== kuchu.id) })} />
                             {kuchu.photos[0] && <img src={kuchu.photos[0].url} alt="" style={{ width: '30px', height: '30px', objectFit: 'cover', borderRadius: '4px' }} />}
-                            {kuchu.name} <code>{kuchu.id}</code> +₹{kuchu.price}
+                            {designKind(kuchu) === 'FALL' ? 'Zigzag & fall: ' : 'Kuchu: '}{kuchu.name} <code>{kuchu.id}</code> +₹{kuchu.price}
                           </label>
                         ))}
                       </div>
@@ -2890,6 +2902,7 @@ export default function App() {
                   <button type="button" className="mr-chip" aria-pressed={categoryFilter === 'All' && !kuchuOnly} onClick={() => { setCategoryFilter('All'); setKuchuOnly(false); }}>{tr('All')}</button>
                   {categoryTiles.map(tile => <button key={tile.name} type="button" className="mr-chip" aria-pressed={categoryFilter === tile.name} onClick={() => setCategoryFilter(categoryFilter === tile.name ? 'All' : tile.name)}>{tr(tile.name)}</button>)}
                   {kuchuCount > 0 && <button type="button" className="mr-chip" aria-pressed={kuchuOnly} onClick={() => { if (kuchuOnly) setKuchuOnly(false); else showKuchuSarees(); }}>{tr('Kuchu available')}</button>}
+                  {fallCount > 0 && <button type="button" className="mr-chip" aria-pressed={fallOnly} onClick={() => setFallOnly(value => !value)}>{tr('Zigzag and fall available')}</button>}
                 </div>
             {/* Sticky filter bar */}
             {products.length > 0 && <div className="mr-filterbar" role="region" aria-label={tr('Filters')}>
@@ -2913,8 +2926,8 @@ export default function App() {
               </label>
               <span style={{ color: '#777', fontSize: '0.85rem' }}>{tr(filteredProducts.length === 1 ? '{count} item' : '{count} items', { count: filteredProducts.length })}</span>
               </div>
-              {(categoryFilter !== 'All' || onlyInStock || onlyOffers || wishOnly || kuchuOnly || priceBand || colorFilter || searchText || sortBy !== 'featured') && (
-                <button type="button" className="mr-chip" onClick={() => withViewTransition(() => { setCategoryFilter('All'); setOnlyInStock(false); setOnlyOffers(false); setWishOnly(false); setKuchuOnly(false); setPriceBand(''); setColorFilter(''); setSearchText(''); setSortBy('featured'); })}>{tr('Clear all')}</button>
+              {(categoryFilter !== 'All' || onlyInStock || onlyOffers || wishOnly || kuchuOnly || fallOnly || priceBand || colorFilter || searchText || sortBy !== 'featured') && (
+                <button type="button" className="mr-chip" onClick={() => withViewTransition(() => { setCategoryFilter('All'); setOnlyInStock(false); setOnlyOffers(false); setWishOnly(false); setKuchuOnly(false); setFallOnly(false); setPriceBand(''); setColorFilter(''); setSearchText(''); setSortBy('featured'); })}>{tr('Clear all')}</button>
               )}
               {cartCount > 0 && <button type="button" className="mr-btn" onClick={() => setIsCartOpen(true)} style={{ padding: '0.45rem 1.1rem', fontSize: '0.85rem' }}>{tr(cartCount === 1 ? 'View cart · {count} item · ₹{total}' : 'View cart · {count} items · ₹{total}', { count: cartCount, total: cartTotal })}</button>}
             </div>}
@@ -2966,6 +2979,7 @@ export default function App() {
                       )}
                       <p style={{ fontSize: '0.85rem', color: '#666', lineHeight: '1.3' }}>{product.description}</p>
                       <KuchuPicker product={product} kuchuList={kuchuList} selectedId={kuchuChoice[choiceKey(product)] || ''} onKuchu={id => setKuchuChoice(current => ({ ...current, [choiceKey(product)]: id }))} tr={tr} />
+                      <KuchuPicker kind="FALL" product={product} kuchuList={kuchuList} selectedId={fallChoice[choiceKey(product)] || ''} onKuchu={id => setFallChoice(current => ({ ...current, [choiceKey(product)]: id }))} tr={tr} />
                       {typeof product.quantity === 'number' && product.quantity > 0 && product.quantity <= 3 && effectiveStatus(product) === 'AVAILABLE' && (
                         <p style={{ margin: '0.2rem 0', color: '#b45309', fontSize: '0.8rem', fontWeight: 'bold' }}>{tr('Only {count} left', { count: product.quantity })}</p>
                       )}
@@ -2978,11 +2992,11 @@ export default function App() {
                       <div>
                         {product.offerPrice ? (
                           <>
-                            <span style={{ fontSize: '1.1rem', fontWeight: 'bold', color: 'var(--mr-primary)' }}>₹{lineUnitPrice(product, selectedKuchuFor(product))}</span>
-                            <span style={{ fontSize: '0.85rem', color: '#999', textDecoration: 'line-through', marginLeft: '0.4rem' }}>₹{lineRegularPrice(product, selectedKuchuFor(product))}</span>
+                            <span style={{ fontSize: '1.1rem', fontWeight: 'bold', color: 'var(--mr-primary)' }}>₹{lineUnitPrice(product, selectedKuchuFor(product), selectedFallFor(product))}</span>
+                            <span style={{ fontSize: '0.85rem', color: '#999', textDecoration: 'line-through', marginLeft: '0.4rem' }}>₹{lineRegularPrice(product, selectedKuchuFor(product), selectedFallFor(product))}</span>
                           </>
                         ) : (
-                          <span style={{ fontSize: '1.1rem', fontWeight: 'bold', color: 'var(--mr-primary)' }}>₹{lineUnitPrice(product, selectedKuchuFor(product))}</span>
+                          <span style={{ fontSize: '1.1rem', fontWeight: 'bold', color: 'var(--mr-primary)' }}>₹{lineUnitPrice(product, selectedKuchuFor(product), selectedFallFor(product))}</span>
                         )}
                       </div>
                       {isPurchasable(product) ? (
@@ -3052,8 +3066,8 @@ export default function App() {
                           <div key={lineKey(line)} style={{ display: 'flex', gap: '0.8rem', alignItems: 'center', borderBottom: '1px solid #eee', paddingBottom: '0.9rem' }}>
                             <img src={line.product.image} alt="" style={{ width: '64px', height: '64px', objectFit: 'cover', borderRadius: '6px', flex: '0 0 64px' }} />
                             <div style={{ flex: 1, minWidth: 0 }}>
-                              <strong>{line.product.name}</strong>{line.product.color && <span style={{ marginLeft: '0.4rem', fontSize: '0.78rem', color: 'var(--mr-primary)' }}>({line.product.color})</span>}{line.kuchu && <div style={{ fontSize: '0.78rem', color: '#555' }}>Kuchu: {line.kuchu.name} <code>{line.kuchu.id}</code> (+₹{line.kuchu.price})</div>}
-                              <div style={{ fontSize: '0.85rem', color: '#666' }}>{tr('₹{price} each', { price: lineUnitPrice(line.product, line.kuchu) })}{typeof line.product.quantity === 'number' && line.product.quantity <= 5 ? ` · ${tr('only {count} left', { count: line.product.quantity })}` : ''}</div>
+                              <strong>{line.product.name}</strong>{line.product.color && <span style={{ marginLeft: '0.4rem', fontSize: '0.78rem', color: 'var(--mr-primary)' }}>({line.product.color})</span>}{line.kuchu && <div style={{ fontSize: '0.78rem', color: '#555' }}>Kuchu: {line.kuchu.name} <code>{line.kuchu.id}</code> (+₹{line.kuchu.price})</div>}{line.fall && <div style={{ fontSize: '0.78rem', color: '#555' }}>{tr('Zigzag and fall')}: {line.fall.name} <code>{line.fall.id}</code> (+₹{line.fall.price})</div>}{line.kuchu && line.fall && <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#7a5a00' }}>{tr('Ready-to-drape saree: fall, pico and Kuchu work')}</div>}
+                              <div style={{ fontSize: '0.85rem', color: '#666' }}>{tr('₹{price} each', { price: lineUnitPrice(line.product, line.kuchu, line.fall) })}{typeof line.product.quantity === 'number' && line.product.quantity <= 5 ? ` · ${tr('only {count} left', { count: line.product.quantity })}` : ''}</div>
                               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem', marginTop: '0.4rem' }}>
                                 <button type="button" aria-label={`Decrease quantity of ${line.product.name}`} onClick={() => changeQuantity(lineKey(line), -1)} style={{ width: '30px', height: '30px', cursor: 'pointer' }}>−</button>
                                 <span aria-live="polite" style={{ minWidth: '1.5rem', textAlign: 'center', fontWeight: 'bold' }}>{line.quantity}</span>
@@ -3061,7 +3075,7 @@ export default function App() {
                                 <button type="button" onClick={() => removeFromCart(lineKey(line))} style={{ marginLeft: '0.4rem', background: 'none', border: 'none', color: '#8b1e2d', textDecoration: 'underline', cursor: 'pointer' }}>{tr('Remove')}</button>
                               </div>
                             </div>
-                            <div style={{ fontWeight: 'bold', color: 'var(--mr-primary)' }}>₹{lineUnitPrice(line.product, line.kuchu) * line.quantity}</div>
+                            <div style={{ fontWeight: 'bold', color: 'var(--mr-primary)' }}>₹{lineUnitPrice(line.product, line.kuchu, line.fall) * line.quantity}</div>
                           </div>
                         ))}
                       </div>
@@ -3121,7 +3135,7 @@ export default function App() {
                     ) : cart.map(line => (
                       <div key={lineKey(line)} style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', marginTop: '0.35rem' }}>
                         <span>{line.product.name}{line.product.color ? ` (${line.product.color})` : ''} × {line.quantity}</span>
-                        <span>₹{lineUnitPrice(line.product, line.kuchu) * line.quantity}</span>
+                        <span>₹{lineUnitPrice(line.product, line.kuchu, line.fall) * line.quantity}</span>
                       </div>
                     ))}
                     {discountApplied && (
@@ -3372,7 +3386,7 @@ export default function App() {
       {!isStaff && (
         <AssistantWidget
           products={products}
-          canQuickAdd={product => isPurchasable(product) && compatibleKuchu(product, kuchuList).length === 0}
+          canQuickAdd={product => isPurchasable(product) && compatibleKuchu(product, kuchuList).length === 0 && compatibleKuchu(product, kuchuList, 'FALL').length === 0}
           onView={id => setViewProductId(id)}
           onAdd={product => addWithFeedback(product)}
           onOpenCart={() => setIsCartOpen(true)}
@@ -3424,6 +3438,8 @@ export default function App() {
           related={viewRelated}
           kuchuList={kuchuList}
           kuchuId={kuchuChoice[choiceKey(viewProduct)] || ''}
+          fallId={fallChoice[choiceKey(viewProduct)] || ''}
+          onFall={id => setFallChoice(current => ({ ...current, [choiceKey(viewProduct)]: id }))}
           wished={wishlist.has(viewProduct.id)}
           badges={cardBadges(viewProduct)}
           onKuchu={id => setKuchuChoice(current => ({ ...current, [choiceKey(viewProduct)]: id }))}

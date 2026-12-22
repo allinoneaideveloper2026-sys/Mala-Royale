@@ -1,3 +1,4 @@
+import { designKind } from '../../domain/kuchu';
 import ToggleSwitch from './ToggleSwitch';
 import React, { useState } from 'react';
 import { KuchuDesign, Product, ProductStatus } from '../../domain/types';
@@ -171,7 +172,7 @@ export default function ProductManagerRow({
                 {kuchuList.map(kuchu => (
                   <label key={kuchu.id} style={{ display: 'inline-flex', gap: '0.3rem', alignItems: 'center', cursor: 'pointer' }}>
                     <input type="checkbox" checked={kuchuIds.includes(kuchu.id)} onChange={event => setKuchuIds(event.target.checked ? [...kuchuIds, kuchu.id] : kuchuIds.filter(id => id !== kuchu.id))} />
-                    {kuchu.name} <code>{kuchu.id}</code>
+                    {designKind(kuchu) === 'FALL' ? 'Zigzag & fall: ' : 'Kuchu: '}{kuchu.name} <code>{kuchu.id}</code>
                   </label>
                 ))}
               </div>

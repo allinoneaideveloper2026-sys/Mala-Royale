@@ -55,10 +55,10 @@ export function CategoryTiles({ tiles, active, onSelect, tr, kuchu }: { tiles: C
 }
 
 const TRUST = [
-  { icon: '🧵', title: 'Handcrafted sarees', text: 'Chosen for quality and craftsmanship' },
-  { icon: '✨', title: 'Kuchu tassel work', text: 'Available for certain sarees' },
+  { icon: '👗', title: 'Saree boutique', text: 'Genuine, trending, luxurious sarees' },
+  { icon: '🧵', title: 'Saree + Kuchu work', text: 'Hand-finished tassels matched to your saree' },
+  { icon: '✨', title: 'Ready to drape', text: 'Fall, pico and Kuchu: a fully finished saree' },
   { icon: '🚚', title: 'Delivery across India', text: 'India Post, DTDC and Blue Dart' },
-  { icon: '🔒', title: 'Secure UPI payment', text: 'Pay by UPI and upload your receipt' },
 ];
 
 export function TrustRow({ tr }: { tr: (text: string) => string }) {

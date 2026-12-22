@@ -19,6 +19,8 @@ export default function ProductQuickView({
   wished,
   badges,
   onKuchu,
+  fallId = '',
+  onFall,
   onVariant,
   onOpen,
   onAdd,
@@ -41,6 +43,8 @@ export default function ProductQuickView({
   wished: boolean;
   badges: string[];
   onKuchu: (id: string) => void;
+  fallId?: string;
+  onFall?: (id: string) => void;
   onVariant: (id: string) => void;
   onOpen: (id: string) => void;
   onAdd: () => boolean;
@@ -62,8 +66,9 @@ export default function ProductQuickView({
   const closeRef = useRef<HTMLButtonElement>(null);
 
   const kuchu = compatibleKuchu(product, kuchuList).find(item => item.id === kuchuId) || null;
-  const price = lineUnitPrice(product, kuchu);
-  const regular = lineRegularPrice(product, kuchu);
+  const fall = compatibleKuchu(product, kuchuList, 'FALL').find(item => item.id === fallId) || null;
+  const price = lineUnitPrice(product, kuchu, fall);
+  const regular = lineRegularPrice(product, kuchu, fall);
   const percent = regular > price ? Math.round(((regular - price) / regular) * 100) : 0;
   const purchasable = isPurchasable(product);
 
@@ -76,7 +81,7 @@ export default function ProductQuickView({
     return () => { document.body.style.overflow = previous; window.removeEventListener('keydown', onKey); };
   }, [onClose]);
 
-  useEffect(() => { setAdded(false); }, [product.id, kuchuId]);
+  useEffect(() => { setAdded(false); }, [product.id, kuchuId, fallId]);
 
   useEffect(() => {
     setPinResult(null);
@@ -130,6 +135,8 @@ export default function ProductQuickView({
             )}
 
             <KuchuPicker product={product} kuchuList={kuchuList} selectedId={kuchuId} onKuchu={onKuchu} tr={tr} />
+            {onFall && <KuchuPicker kind="FALL" product={product} kuchuList={kuchuList} selectedId={fallId} onKuchu={onFall} tr={tr} />}
+            {kuchu && fall && <p style={{ margin: '0.2rem 0 0.6rem', fontSize: '0.8rem', fontWeight: 700, color: '#7a5a00' }}>{tr('Ready-to-drape saree: fall, pico and Kuchu work')}</p>}
 
             <div className="mr-pdp-actions">
               <button type="button" className="mr-btn" disabled={!purchasable} onClick={add}>{added ? `✓ ${tr('Added to bag')}` : tr('Add to bag')}</button>

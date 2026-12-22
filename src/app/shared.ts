@@ -42,7 +42,7 @@ export type SortKey = 'featured' | 'newest' | 'price-asc' | 'price-desc' | 'disc
 export const DEFAULT_CATEGORIES = ['Sarees'];
 export const NEW_CATEGORY_VALUE = '__new__';
 
-export type CartLine = { product: Product; quantity: number; kuchu?: KuchuDesign; threadColor?: string };
+export type CartLine = { product: Product; quantity: number; kuchu?: KuchuDesign; /** Zigzag and saree fall (fall and pico) chosen with the saree. */ fall?: KuchuDesign; threadColor?: string };
 export const MAX_CART_QUANTITY = 10;
 export const unitPrice = (product: Product) => product.offerPrice || product.price;
 

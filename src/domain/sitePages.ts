@@ -22,7 +22,7 @@ export const DEFAULT_PAGES: SitePages = {
 
 A fashion boutique for the woman who loves to stand out: niche, genuine, trending and luxurious pieces, chosen with love.
 
-{{shop}} is a home-grown boutique with a big dream: to celebrate and empower women through fashion. Every saree and custom Kuchu (tassel) we offer is chosen with care, because we believe that when a woman feels beautiful, she feels unstoppable.
+{{shop}} is a home-grown boutique with a big dream: to celebrate and empower women through fashion. Every saree and every finishing touch we offer is chosen with care, because we believe that when a woman feels beautiful, she feels unstoppable.
 
 We bring you the best of the market: genuine, trending and luxury pieces at the best prices, with offers made to delight you.
 
@@ -34,9 +34,16 @@ We bring you the best of the market: genuine, trending and luxury pieces at the 
 - **Empowering women:** a home business built with passion, celebrating women and their dreams.
 - **Hassle-free:** simple ordering, clear updates and caring support at every step.
 
-## Kuchu work by design experts
+## Our services
 
-The Kuchu design and its thread colours are matched to your saree's colour combination by our design experts, so everything sits together beautifully. Real photographs, colours and sizes are shown, and every piece has an item ID.
+**1. Saree boutique.** Genuine, trending and luxurious sarees, chosen with love and shown with real photographs, colours and sizes. Every piece has an item ID.
+
+**2. Sarees with custom finishing.** Make your saree truly yours, finished for you by our design experts.
+
+- **Saree + Kuchu work:** a hand-finished tassel (kuchu), in a design that suits your saree.
+- **Saree + zigzag, fall and Kuchu: the ready-to-drape look.** Zigzag stitching and saree fall give clean edges and a perfect drape, and the Kuchu adds the finishing flourish. A saree prepared with these three elements is simply called a **ready-to-drape** or **fully finished saree**: the look women across Karnataka and India ask their tailor for as "fall, pico and kuchu work".
+
+Thread colours and designs are matched to your saree's colour combination, so everything sits together beautifully. Custom work is made for your order.
 
 ## Our goal
 
@@ -76,14 +83,14 @@ By placing an order on this website you agree to these terms. {{shop}} may updat
 
 ## 3. Prices and payment
 
-- Prices are in Indian rupees and include any offer shown on the product. The price shown for a saree with a Kuchu is the saree price plus the price of the Kuchu you choose.
+- Prices are in Indian rupees and include any offer shown on the product. The price shown for a saree with custom work is the saree price plus the price of the Kuchu and/or the zigzag and saree fall you choose.
 - You pay by UPI to the shop's QR or UPI ID and attach the screenshot of your payment. The amount must match your order total exactly. We may ask for more proof if needed.
 - Any courier charge is shown or quoted separately, as described below.
 
-## 4. Colours, photos and Kuchu work
+## 4. Colours, photos and custom work (Kuchu, zigzag and fall)
 
 - Colours can look slightly different on different screens and in different light.
-- The Kuchu work and its thread colours are matched to the saree's colour combination by our design experts. Kuchu is custom work and is made for your order.
+- The Kuchu work and its thread colours are matched to the saree's colour combination by our design experts. Kuchu, and zigzag and saree fall (fall and pico), are custom work and are made for your order. A saree prepared with fall, pico and Kuchu is a ready-to-drape saree.
 
 ## 5. Shipping and courier charges
 
@@ -95,7 +102,7 @@ By placing an order on this website you agree to these terms. {{shop}} may updat
 
 **${FINAL_SALE_LINE}**
 
-- Sarees and Kuchu work are not returnable or exchangeable, and we do not give a refund for a change of mind, a colour or design preference, or a size or fit preference.
+- Sarees, Kuchu work and zigzag and fall finishing are not returnable or exchangeable, and we do not give a refund for a change of mind, a colour or design preference, or a size or fit preference.
 - This does not apply when **we** reject or cancel your order or an item. In that case we refund the amount you paid for it to the UPI ID or UPI phone number you share with us.
 - If an item arrives damaged or is different from what you ordered, tell us within 48 hours of delivery on WhatsApp with clear photos or an unboxing video, and we will resolve it. [edit this period to suit your shop]
 
