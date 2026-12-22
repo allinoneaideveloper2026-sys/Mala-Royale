@@ -269,6 +269,9 @@ export interface Order {
   heldBy?: string;
   /** True when stock was already blocked at the moment the order was placed. */
   stockReserved?: boolean;
+  /** Custom work: days to prepare before dispatch, and the customer's acceptance of no return, no exchange. */
+  customPrep?: { min: number; max: number; items: number };
+  customNoticeAccepted?: boolean;
   /** Where to send the refund after the host cancels (not accepts) the order. */
   refundDetails?: RefundDetails;
   hostMessage?: string;

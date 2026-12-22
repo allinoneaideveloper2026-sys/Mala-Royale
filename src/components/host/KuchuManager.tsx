@@ -63,14 +63,14 @@ export default function KuchuManager({
 
   return (
     <div style={{ backgroundColor: '#fff', padding: '1.2rem', border: '1px solid #ddd', borderRadius: '8px', marginBottom: '2rem' }}>
-      <h3 style={{ margin: '0 0 0.6rem' }}>Upload custom work: Kuchu and Zigzag and saree fall</h3>
+      <h3 style={{ margin: '0 0 0.6rem' }}>Upload custom work: Kuchu, and Zigzag (Pico) with saree fall</h3>
       <p style={{ margin: '0 0 0.8rem', color: '#666', fontSize: '0.9rem' }}>
         Add each Kuchu design once. When you upload or edit a saree, tick the Kuchu designs that suit it. Customers can then pick one (or none) on that saree.
       </p>
       <form onSubmit={submit} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '0.6rem', alignItems: 'center' }}>
         <select aria-label="Type of add-on" value={kind} onChange={e => { const next = e.target.value as 'KUCHU' | 'FALL'; setKind(next); setId(current => (next === 'FALL' && !current.startsWith('FALL') ? 'FALL' : next === 'KUCHU' && current.startsWith('FALL') ? '' : current)); }} style={{ padding: '0.5rem' }}>
           <option value="KUCHU">Kuchu work</option>
-          <option value="FALL">Zigzag and saree fall (fall and pico)</option>
+          <option value="FALL">Zigzag (Pico) and saree fall</option>
         </select>
         <input aria-label="Kuchu ID" placeholder={kind === 'FALL' ? 'ID starting FALL (e.g. FALL01) *' : 'Kuchu ID (e.g. KCH03) *'} value={id} onChange={e => setId(cleanKuchuId(e.target.value))} maxLength={12} required style={{ padding: '0.55rem', fontFamily: 'monospace' }} />
         <input aria-label="Kuchu name" placeholder="Kuchu name *" value={name} onChange={e => setName(e.target.value)} maxLength={60} required style={{ padding: '0.55rem' }} />

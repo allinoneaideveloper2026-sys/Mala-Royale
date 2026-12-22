@@ -9,9 +9,12 @@ import { isLineRejected, lineAmount } from '../../domain/orderItems';
 export default function OrderLines({
   items,
   onRejectItem,
+  prep,
 }: {
   items: Order['items'];
   onRejectItem?: (index: number) => void;
+  /** Custom work: days to get the saree ready before dispatch. */
+  prep?: { min: number; max: number; items: number };
 }) {
   return (
     <ul style={{ listStyle: 'none', margin: '0.5rem 0', padding: 0, display: 'grid', gap: '0.5rem' }}>
@@ -26,7 +29,7 @@ export default function OrderLines({
               <strong>{item.name}</strong>
               {item.color && <span style={{ marginLeft: '0.4rem', fontSize: '0.78rem', padding: '0.1rem 0.5rem', borderRadius: '999px', background: 'var(--mr-tint-strong)', color: 'var(--mr-primary)', fontWeight: 'bold' }}>{item.color}</span>}
               {item.kuchuName && <div style={{ fontSize: '0.78rem', color: 'var(--mr-primary)' }}>Kuchu: {item.kuchuName} <code>{item.kuchuId}</code> (+₹{item.kuchuPrice}){item.threadColor ? ` · Thread: ${item.threadColor}` : ''}</div>}
-              {item.fallName && <div style={{ fontSize: '0.78rem', color: 'var(--mr-primary)' }}>Zigzag and fall: {item.fallName} <code>{item.fallId}</code> (+₹{item.fallPrice})</div>}
+              {item.fallName && <div style={{ fontSize: '0.78rem', color: 'var(--mr-primary)' }}>Zigzag (Pico) and fall: {item.fallName} <code>{item.fallId}</code> (+₹{item.fallPrice})</div>}
               {item.kuchuName && item.fallName && <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#7a5a00' }}>Ready-to-drape: fall, pico and Kuchu work</div>}
               <div style={{ fontSize: '0.8rem', color: '#555' }}>
                 {item.itemCode && <code style={{ marginRight: '0.5rem' }}>{item.itemCode}</code>}
@@ -40,6 +43,7 @@ export default function OrderLines({
           </li>
         );
       })}
+      {prep && <li style={{ fontSize: '0.82rem', padding: '0.4rem 0.6rem', borderRadius: '8px', background: '#fff5e1', border: '1px solid #D9BD83' }}>Custom work: ready in {prep.min} to {prep.max} days, then dispatched. No return, no exchange.</li>}
     </ul>
   );
 }

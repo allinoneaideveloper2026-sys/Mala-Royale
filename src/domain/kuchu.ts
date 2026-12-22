@@ -8,8 +8,8 @@ export const cleanKuchuId = (value: string) => value.toUpperCase().replace(/[^A-
 
 export function validateKuchuId(id: string, existing: KuchuDesign[], exceptId?: string, kind: 'KUCHU' | 'FALL' = 'KUCHU'): string {
   if (!KUCHU_ID_PATTERN.test(id)) return 'ID must be 2 to 12 letters or digits (for example KCH03 or FALL01).';
-  if (kind === 'FALL' && !id.startsWith('FALL')) return 'Zigzag and fall IDs must start with FALL (for example FALL01).';
-  if (kind === 'KUCHU' && id.startsWith('FALL')) return 'IDs starting with FALL are for zigzag and fall designs. Use another Kuchu ID.';
+  if (kind === 'FALL' && !id.startsWith('FALL')) return 'Zigzag (pico) and fall IDs must start with FALL (for example FALL01).';
+  if (kind === 'KUCHU' && id.startsWith('FALL')) return 'IDs starting with FALL are for zigzag (pico) and fall designs. Use another Kuchu ID.';
   if (existing.some(item => item.id === id && item.id !== exceptId)) return 'That Kuchu ID is already used.';
   return '';
 }

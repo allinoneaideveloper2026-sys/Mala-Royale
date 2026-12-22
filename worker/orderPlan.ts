@@ -6,6 +6,7 @@ import { bestDiscount, parseRules } from '../src/domain/discounts';
 import { designKind, itemCodeWithKuchu, lineRegularPrice, lineUnitPrice } from '../src/domain/kuchu';
 import { newConsent } from '../src/domain/notifications';
 import { PAID_HELP, isProofUrl, isValidUtr } from '../src/domain/paymentProof';
+import { customCount, customPrep } from '../src/domain/custom';
 import { evaluateCourierRules, DEFAULT_SHIPPING, type ShippingConfig } from '../src/domain/shipping';
 import type { CustomerAddress, KuchuDesign, Order, PaymentRecord, Product } from '../src/domain/types';
 
@@ -17,6 +18,8 @@ export interface OrderRequest {
   discountAmount: number;
   address: CustomerAddress;
   courierNoticeAccepted: boolean;
+  /** Needed when the bag has custom work: the customer accepts no return and no exchange. */
+  customNoticeAccepted?: boolean;
   utr: string;
   screenshotUrl: string;
   proofFingerprint?: string;
@@ -79,6 +82,8 @@ export function planOrder(input: PlanInput): OrderPlan {
       ...(fall ? { fallId: fall.id, fallName: fall.name, fallPrice: fall.price } : {}),
     });
   }
+  const prep = customPrep(customCount(lines));
+  if (prep && request.customNoticeAccepted !== true) throw new OrderError('Please accept that custom work cannot be returned or exchanged before you place the order.');
   const subtotal = lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
   const discount = bestDiscount(subtotal, parseRules(input.discountSettings && typeof input.discountSettings === 'object' ? (input.discountSettings as { rules?: unknown }).rules : []), input.now.getTime());
   if ((Number(request.discountAmount) || 0) !== (discount?.amount || 0)) throw new OrderError('The offer on your bag has changed. Please review your bag and try again.');
@@ -128,6 +133,7 @@ export function planOrder(input: PlanInput): OrderPlan {
     ...(discount ? { discount, subtotal } : {}),
     ...(input.customerId ? { customerId: input.customerId } : {}),
     stockReserved: true,
+    ...(prep ? { customPrep: prep, customNoticeAccepted: true } : {}),
   };
   return { order, stock };
 }

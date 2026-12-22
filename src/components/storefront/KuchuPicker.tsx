@@ -24,9 +24,9 @@ export default function KuchuPicker({
   return (
     <div style={{ margin: '0.6rem 0', display: 'grid', gap: '0.4rem' }}>
       <label style={{ display: 'grid', gap: '0.3rem', fontSize: '0.8rem', fontWeight: 700, color: 'var(--mr-primary)' }}>
-        {kind === 'FALL' ? tr('Zigzag and saree fall (fall and pico)') : tr('Kuchu work')}
+        {kind === 'FALL' ? tr('Zigzag (Pico) and saree fall') : tr('Kuchu work')}
         <select value={selected ? selected.id : ''} onChange={event => onKuchu(event.target.value)} style={{ padding: '0.55rem', borderRadius: '8px', border: '1px solid var(--mr-line)', background: '#fff', fontWeight: 400, fontSize: '0.9rem' }}>
-          <option value="">{kind === 'FALL' ? tr('No zigzag and fall') : tr('No Kuchu')}</option>
+          <option value="">{kind === 'FALL' ? tr('No zigzag (pico) and fall') : tr('No Kuchu')}</option>
           {options.map(kuchu => <option key={kuchu.id} value={kuchu.id}>{kuchu.name} (+₹{kuchu.price})</option>)}
         </select>
       </label>

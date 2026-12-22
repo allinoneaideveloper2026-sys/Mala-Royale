@@ -63,6 +63,7 @@ import UpiPayBox from './components/checkout/UpiPayBox';
 import ConfirmDialog, { type DialogResult, type DialogReason } from './components/host/ConfirmDialog';
 import { saveHostAlertSettings, subscribeHostAlertSettings, ensureCustomerProfile, saveCustomerProfile, setPrimaryAddress, subscribeCustomerProfile, saveDiscounts, subscribeDiscounts, savePopular, subscribePopular, saveSitePages, subscribeSitePages, deleteKuchu, publishKuchu, refreshKuchuFresh, rejectCloudOrderItem, subscribeKuchu, updateKuchu } from './domain/firestoreStore';
 import KuchuManager from './components/host/KuchuManager';
+import { customCount, customPrep, prepText, CUSTOM_NO_RETURN_LINE } from './domain/custom';
 import { FINAL_SALE_HEADLINE, choiceKey, designKind, compatibleKuchu, itemCodeWithKuchu, lineKey, lineUnitPrice, lineRegularPrice } from './domain/kuchu';
 import { deleteHostRecord, deleteOrderForever, getMyHostRecord, logAudit, restoreOrder, saveHostRecord, setHostActive, softDeleteOrder, subscribeAuditLog, subscribeHostRecords, validateHostRecord } from './domain/adminStore';
 import { useOrderUpdates } from './app/orderUpdates';
@@ -200,6 +201,7 @@ export default function App() {
   const unavailableLines = cart.filter(line => !products.some(product => product.id === line.product.id) || !isPurchasable(line.product) || line.quantity > maxOrderable(line.product) || (line.kuchu ? !compatibleKuchu(line.product, kuchuList).some(item => item.id === line.kuchu?.id) : false));
   const [checkoutStep, setCheckoutStep] = useState<1 | 2 | 3>(1);
   const [courierPolicyAccepted, setCourierPolicyAccepted] = useState(false);
+  const [customNoticeAccepted, setCustomNoticeAccepted] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [activeOrders, setActiveOrders] = useState<Order[]>([]);
   const [hostOrderTab, setHostOrderTab] = useState<HostOrderTab>('ACTIVE');
@@ -1637,6 +1639,7 @@ export default function App() {
   const cartCount = cart.reduce((count, line) => count + line.quantity, 0);
   const cartTotal = cart.reduce((sum, line) => sum + lineUnitPrice(line.product, line.kuchu, line.fall) * line.quantity, 0);
   const cartHasKuchu = cart.some(line => Boolean(line.kuchu || line.fall));
+  const cartPrep = customPrep(customCount(cart));
   // The host's offers: the best live one that fits this bag is taken off automatically.
   const discountApplied = bestDiscount(cartTotal, discountRules, Date.now());
   const discountAmount = discountApplied ? discountApplied.amount : 0;
@@ -1719,6 +1722,10 @@ export default function App() {
         alert(proofCheck.blocking);
         return;
       }
+      if (cartHasKuchu && !customNoticeAccepted) {
+        alert(tr('Please tick the box to accept: custom work cannot be returned or exchanged.'));
+        return;
+      }
       if (!isValidUtr(utr)) {
         alert(tr('Enter the 12-digit UTR shown in your payment app.'));
         return;
@@ -1745,13 +1752,13 @@ export default function App() {
       const serverBody = {
         items: cart.map(line => ({ productId: line.product.id, quantity: line.quantity, ...(line.kuchu ? { kuchuId: line.kuchu.id } : {}), ...(line.fall ? { fallId: line.fall.id } : {}) })),
         expectedTotal: payableTotal, discountAmount: discountApplied?.amount || 0, address: deliveryAddress,
-        courierNoticeAccepted: courierPolicyAccepted, utr: utr.trim(), screenshotUrl: proofUrl, proofFingerprint,
+        courierNoticeAccepted: courierPolicyAccepted, customNoticeAccepted: cartHasKuchu ? customNoticeAccepted : undefined, utr: utr.trim(), screenshotUrl: proofUrl, proofFingerprint,
         proofCheck: proofCheck ? (({ blocking: _ignored, ...storable }) => storable)(proofCheck) : undefined,
         consent: { email: contactEmail, whatsapp: address.phone, consentEmail, consentWhatsapp, consentPromos },
       };
       const order = firebaseConfigured
         ? (await createOrderViaServer(serverBody)) ?? await (async () => {
-          if (cart.some(line => line.fall)) throw new Error('Orders with zigzag and fall need the new ordering system, which is not ready yet. Please try again in a few minutes. Already paid? Do not pay again.');
+          if (cart.some(line => line.fall)) throw new Error('Orders with zigzag (pico) and fall need the new ordering system, which is not ready yet. Please try again in a few minutes. Already paid? Do not pay again.');
           return createCloudOrder(
           customerUid,
           orderItems,
@@ -1814,7 +1821,7 @@ export default function App() {
           setSyncError(error instanceof Error ? error.message : 'Order placed, but the address could not be saved for later.');
         }
       }
-      setCart([]);
+      setCart([]); setCustomNoticeAccepted(false);
       setUtr('');
       setPaymentProof(null);
       setProofCheck(null);
@@ -2537,7 +2544,7 @@ export default function App() {
                           <label key={kuchu.id} style={{ display: 'inline-flex', gap: '0.4rem', alignItems: 'center', padding: '0.3rem 0.6rem', border: '1px solid #ddd', borderRadius: '8px', background: '#fff', cursor: 'pointer', fontSize: '0.85rem' }}>
                             <input type="checkbox" checked={newProduct.compatibleKuchuIds.includes(kuchu.id)} onChange={event => setNewProduct({ ...newProduct, compatibleKuchuIds: event.target.checked ? [...newProduct.compatibleKuchuIds, kuchu.id] : newProduct.compatibleKuchuIds.filter(id => id !== kuchu.id) })} />
                             {kuchu.photos[0] && <img src={kuchu.photos[0].url} alt="" style={{ width: '30px', height: '30px', objectFit: 'cover', borderRadius: '4px' }} />}
-                            {designKind(kuchu) === 'FALL' ? 'Zigzag & fall: ' : 'Kuchu: '}{kuchu.name} <code>{kuchu.id}</code> +₹{kuchu.price}
+                            {designKind(kuchu) === 'FALL' ? 'Zigzag (pico) & fall: ' : 'Kuchu: '}{kuchu.name} <code>{kuchu.id}</code> +₹{kuchu.price}
                           </label>
                         ))}
                       </div>
@@ -2789,7 +2796,7 @@ export default function App() {
                     <a href={whatsAppLink(ord.address.phone, `Hello ${ord.address.fullName}, thank you for your order ${ord.orderId} at Mala Royale. We have received it and will update you shortly.`)} target="_blank" rel="noreferrer" style={{ marginLeft: '0.4rem', color: '#128c7e', fontWeight: 'bold' }}>WhatsApp customer</a>
                   </p>
                   {orderPriceProblems(ord, products).length > 0 && <div role="alert" className="mr-note mr-note-warn"><strong>Check before confirming:</strong> {orderPriceProblems(ord, products).join(' ')}</div>}
-                  <OrderLines items={ord.items} onRejectItem={hostOrderTab === 'ACTIVE' && activeLines(ord).length > 1 ? index => void handleRejectItem(ord, index) : undefined} />
+                  <OrderLines prep={ord.customPrep} items={ord.items} onRejectItem={hostOrderTab === 'ACTIVE' && activeLines(ord).length > 1 ? index => void handleRejectItem(ord, index) : undefined} />
                   <p style={{ margin: '0.4rem 0', fontWeight: 'bold' }}>
                     Items total: ₹{acceptedTotal(ord)}{ord.discount && <span style={{ color: '#1b7a3a', fontWeight: 400 }}> (offer {ord.discount.name}: −₹{ord.discount.amount} from ₹{ord.subtotal})</span>}
                     {(ord.rejectedTotal || 0) > 0 && <span style={{ color: '#8b1e2d', fontWeight: 'normal' }}> (₹{ord.rejectedTotal} rejected; originally ₹{ord.itemTotal}{ord.refundDue ? `, refund ₹${ord.refundDue}${ord.refundDetails ? ` to ${describeRefund(ord)}` : ' - waiting for the customer to send refund details'}` : ''})</span>}
@@ -2902,7 +2909,7 @@ export default function App() {
                   <button type="button" className="mr-chip" aria-pressed={categoryFilter === 'All' && !kuchuOnly} onClick={() => { setCategoryFilter('All'); setKuchuOnly(false); }}>{tr('All')}</button>
                   {categoryTiles.map(tile => <button key={tile.name} type="button" className="mr-chip" aria-pressed={categoryFilter === tile.name} onClick={() => setCategoryFilter(categoryFilter === tile.name ? 'All' : tile.name)}>{tr(tile.name)}</button>)}
                   {kuchuCount > 0 && <button type="button" className="mr-chip" aria-pressed={kuchuOnly} onClick={() => { if (kuchuOnly) setKuchuOnly(false); else showKuchuSarees(); }}>{tr('Kuchu available')}</button>}
-                  {fallCount > 0 && <button type="button" className="mr-chip" aria-pressed={fallOnly} onClick={() => setFallOnly(value => !value)}>{tr('Zigzag and fall available')}</button>}
+                  {fallCount > 0 && <button type="button" className="mr-chip" aria-pressed={fallOnly} onClick={() => setFallOnly(value => !value)}>{tr('Zigzag (pico) and fall available')}</button>}
                 </div>
             {/* Sticky filter bar */}
             {products.length > 0 && <div className="mr-filterbar" role="region" aria-label={tr('Filters')}>
@@ -3066,7 +3073,7 @@ export default function App() {
                           <div key={lineKey(line)} style={{ display: 'flex', gap: '0.8rem', alignItems: 'center', borderBottom: '1px solid #eee', paddingBottom: '0.9rem' }}>
                             <img src={line.product.image} alt="" style={{ width: '64px', height: '64px', objectFit: 'cover', borderRadius: '6px', flex: '0 0 64px' }} />
                             <div style={{ flex: 1, minWidth: 0 }}>
-                              <strong>{line.product.name}</strong>{line.product.color && <span style={{ marginLeft: '0.4rem', fontSize: '0.78rem', color: 'var(--mr-primary)' }}>({line.product.color})</span>}{line.kuchu && <div style={{ fontSize: '0.78rem', color: '#555' }}>Kuchu: {line.kuchu.name} <code>{line.kuchu.id}</code> (+₹{line.kuchu.price})</div>}{line.fall && <div style={{ fontSize: '0.78rem', color: '#555' }}>{tr('Zigzag and fall')}: {line.fall.name} <code>{line.fall.id}</code> (+₹{line.fall.price})</div>}{line.kuchu && line.fall && <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#7a5a00' }}>{tr('Ready-to-drape saree: fall, pico and Kuchu work')}</div>}
+                              <strong>{line.product.name}</strong>{line.product.color && <span style={{ marginLeft: '0.4rem', fontSize: '0.78rem', color: 'var(--mr-primary)' }}>({line.product.color})</span>}{line.kuchu && <div style={{ fontSize: '0.78rem', color: '#555' }}>Kuchu: {line.kuchu.name} <code>{line.kuchu.id}</code> (+₹{line.kuchu.price})</div>}{line.fall && <div style={{ fontSize: '0.78rem', color: '#555' }}>{tr('Zigzag (Pico) and fall')}: {line.fall.name} <code>{line.fall.id}</code> (+₹{line.fall.price})</div>}{line.kuchu && line.fall && <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#7a5a00' }}>{tr('Ready-to-drape saree: fall, pico and Kuchu work')}</div>}
                               <div style={{ fontSize: '0.85rem', color: '#666' }}>{tr('₹{price} each', { price: lineUnitPrice(line.product, line.kuchu, line.fall) })}{typeof line.product.quantity === 'number' && line.product.quantity <= 5 ? ` · ${tr('only {count} left', { count: line.product.quantity })}` : ''}</div>
                               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem', marginTop: '0.4rem' }}>
                                 <button type="button" aria-label={`Decrease quantity of ${line.product.name}`} onClick={() => changeQuantity(lineKey(line), -1)} style={{ width: '30px', height: '30px', cursor: 'pointer' }}>−</button>
@@ -3163,6 +3170,16 @@ export default function App() {
                     <label style={{ fontWeight: 'bold', cursor: 'pointer' }}>
                       <input type="checkbox" checked={courierPolicyAccepted} onChange={(e) => setCourierPolicyAccepted(e.target.checked)} /> {t.acceptCourierNotice}
                     </label>
+                    {cartHasKuchu && cartPrep && (
+                      <div role="note" style={{ margin: '0.6rem 0', padding: '0.7rem 0.8rem', borderRadius: '10px', background: '#fff5e1', border: '1px solid #D9BD83', fontSize: '0.85rem' }}>
+                        <strong>{tr('Custom work')}</strong>: {tr('your saree is made for you and ready in')} <strong>{prepText(cartPrep)}</strong> ({cartPrep.items > 1 ? tr('more custom sarees in one order take longer') : tr('one custom saree')}). {tr('After that it is dispatched to your address.')}
+                        <div style={{ marginTop: '0.3rem', fontWeight: 700, color: '#8a1c1c' }}>{tr(CUSTOM_NO_RETURN_LINE)}</div>
+                        <label style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-start', marginTop: '0.5rem' }}>
+                          <input type="checkbox" checked={customNoticeAccepted} onChange={e => setCustomNoticeAccepted(e.target.checked)} />
+                          <span>{tr('I understand: custom work has NO RETURN and NO EXCHANGE.')}</span>
+                        </label>
+                      </div>
+                    )}
                   </div>
 
                   {/* Step 1: Address */}
@@ -3317,7 +3334,7 @@ export default function App() {
                         <p style={{ margin: '0.3rem 0 0', whiteSpace: 'pre-wrap' }}>{ord.hostMessage}</p>
                       </div>
                     )}
-                    <OrderLines items={ord.items} />
+                    <OrderLines prep={ord.customPrep} items={ord.items} />
                     {ord.itemPayment && <div style={{ margin: '0.4rem 0' }}><PaymentProofView url={ord.itemPayment.screenshotUrl} caption={tr('Your payment screenshot')} /></div>}
                     <p style={{ margin: '0.4rem 0', fontWeight: 'bold' }}>{tr('Order total: ₹')}{acceptedTotal(ord)}{ord.discount && <span style={{ color: '#1b7a3a', fontWeight: 400 }}> ({ord.discount.name}: −₹{ord.discount.amount})</span>}{(ord.rejectedTotal || 0) > 0 && <span style={{ color: '#8b1e2d', fontWeight: 'normal' }}> ({tr('₹')}{ord.rejectedTotal} {tr('of your items were rejected; originally ₹')}{ord.itemTotal})</span>}</p>
                     <p style={{ margin: '0.4rem 0', color: '#666', fontSize: '0.85rem' }}>{tr('Last updated')} {new Date(ord.updatedAt).toLocaleString()}</p>

@@ -16,7 +16,9 @@ afterEach(() => vi.unstubAllGlobals());
 describe('server order route against a pretend database', () => {
   it('places an order, reserves stock and records the payment references', async () => {
     const store = new Map<string, Record<string, unknown>>();
-    store.set('products/p1', { name: 'Silk', price: 1000, offerPrice: 800, quantity: 3, status: 'AVAILABLE', color: 'Red', itemCode: 'SRE-X-RED-5', image: 'https://res.cloudinary.com/x/a.jpg' });
+    store.set('products/p1', { name: 'Silk', price: 1000, offerPrice: 800, quantity: 3, status: 'AVAILABLE', color: 'Red', itemCode: 'SRE-X-RED-5', image: 'https://res.cloudinary.com/x/a.jpg', compatibleKuchuIds: ['KCH01', 'FALL01'] });
+    store.set('kuchu/KCH01', { id: 'KCH01', name: 'Tassel', price: 150, active: true, photos: [] });
+    store.set('kuchu/FALL01', { id: 'FALL01', name: 'Zigzag (pico) and fall', price: 250, active: true, photos: [] });
     const log: string[] = [];
     vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
       const url = String(input);
@@ -51,6 +53,15 @@ describe('server order route against a pretend database', () => {
     expect(store.get('orderers/u1')?.userId).toBe('u1');
     expect(Array.from(store.keys()).filter(key => key.startsWith('paymentReferences/')).length).toBe(2);
     expect(log).toEqual(['runQuery', 'beginTransaction', 'batchGet', 'commit']);
+
+    // A second order: ready-to-drape (saree + zigzag/pico and fall + Kuchu), with the no return, no exchange acceptance.
+    const custom = { ...request, items: [{ productId: 'p1', quantity: 1, kuchuId: 'KCH01', fallId: 'FALL01' }], expectedTotal: 1200, discountAmount: 0, utr: '210987654321', proofFingerprint: 'def', customNoticeAccepted: true };
+    const second = await handleCreateOrder(new Request('https://x/api/create-order', { method: 'POST', body: JSON.stringify(custom) }), env, 'u1');
+    const secondResult = await second.json() as { order?: { itemTotal: number; customPrep?: { min: number; max: number } }; error?: string; code?: string };
+    expect(secondResult.error, `${secondResult.code} ${secondResult.error}`).toBeUndefined();
+    expect(secondResult.order?.itemTotal).toBe(1200);
+    expect(secondResult.order?.customPrep).toMatchObject({ min: 2, max: 3 });
+    expect(store.get('products/p1')?.quantity).toBe(0);
   });
 });
 

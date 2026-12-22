@@ -22,17 +22,27 @@ describe('server order rules', () => {
     expect(order.stockReserved).toBe(true);
   });
   it('adds the Kuchu price and ignores prices sent by the browser', () => {
-    const input = base({ items: [{ productId: 'p1', quantity: 1, kuchuId: 'k1', price: 1 } as any], expectedTotal: 950 });
+    const input = base({ items: [{ productId: 'p1', quantity: 1, kuchuId: 'k1', price: 1 } as any], expectedTotal: 950, customNoticeAccepted: true });
     expect(planOrder(input).order.itemTotal).toBe(950);
   });
   it('adds saree + zigzag and fall + Kuchu (ready to drape) and marks it final sale', () => {
-    const input = base({ items: [{ productId: 'p1', quantity: 1, kuchuId: 'k1', fallId: 'FALL01' }], expectedTotal: 1200 });
+    const input = base({ items: [{ productId: 'p1', quantity: 1, kuchuId: 'k1', fallId: 'FALL01' }], expectedTotal: 1200, customNoticeAccepted: true });
     const { order } = planOrder(input);
     expect(order.itemTotal).toBe(1200);
     expect(order.items[0].fallPrice).toBe(250);
     expect(order.items[0].itemCode).toContain('k1');
     expect(order.items[0].itemCode).toContain('FALL01');
     expect(order.finalSaleAcceptedAt).toBeDefined();
+    expect(order.customPrep).toEqual({ min: 2, max: 3, items: 1 });
+    expect(order.customNoticeAccepted).toBe(true);
+  });
+  it('needs the no return, no exchange acceptance for custom work, but not for a plain saree', () => {
+    fails(base({ items: [{ productId: 'p1', quantity: 1, fallId: 'FALL01' }], expectedTotal: 1050 }), 'cannot be returned or exchanged');
+    expect(planOrder(base()).order.customPrep).toBeUndefined();
+  });
+  it('takes one more day for each extra custom saree in the bag', () => {
+    const items = [{ productId: 'p1', quantity: 2, kuchuId: 'k1' }];
+    expect(planOrder(base({ items, expectedTotal: 1900, customNoticeAccepted: true })).order.customPrep).toEqual({ min: 3, max: 4, items: 2 });
   });
   it('rejects a Kuchu id used as a fall, and a fall id used as a Kuchu', () => {
     fails(base({ items: [{ productId: 'p1', quantity: 1, fallId: 'k1' }], expectedTotal: 950 }), 'zigzag and fall choice');

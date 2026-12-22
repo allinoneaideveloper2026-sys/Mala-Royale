@@ -41,7 +41,7 @@ We bring you the best of the market: genuine, trending and luxury pieces at the 
 **2. Sarees with custom finishing.** Make your saree truly yours, finished for you by our design experts.
 
 - **Saree + Kuchu work:** a hand-finished tassel (kuchu), in a design that suits your saree.
-- **Saree + zigzag, fall and Kuchu: the ready-to-drape look.** Zigzag stitching and saree fall give clean edges and a perfect drape, and the Kuchu adds the finishing flourish. A saree prepared with these three elements is simply called a **ready-to-drape** or **fully finished saree**: the look women across Karnataka and India ask their tailor for as "fall, pico and kuchu work".
+- **Saree + zigzag, fall and Kuchu: the ready-to-drape look.** Zigzag (also called pico) and saree fall give clean edges and a perfect drape, and the Kuchu adds the finishing flourish. A saree prepared with these three elements is simply called a **ready-to-drape** or **fully finished saree**: the look women across Karnataka and India ask their tailor for as "fall, pico and kuchu work".
 
 Thread colours and designs are matched to your saree's colour combination, so everything sits together beautifully. Custom work is made for your order.
 
@@ -83,26 +83,27 @@ By placing an order on this website you agree to these terms. {{shop}} may updat
 
 ## 3. Prices and payment
 
-- Prices are in Indian rupees and include any offer shown on the product. The price shown for a saree with custom work is the saree price plus the price of the Kuchu and/or the zigzag and saree fall you choose.
+- Prices are in Indian rupees and include any offer shown on the product. The price shown for a saree with custom work is the saree price plus the price of the Kuchu and/or the zigzag (pico) and saree fall you choose.
 - You pay by UPI to the shop's QR or UPI ID and attach the screenshot of your payment. The amount must match your order total exactly. We may ask for more proof if needed.
 - Any courier charge is shown or quoted separately, as described below.
 
-## 4. Colours, photos and custom work (Kuchu, zigzag and fall)
+## 4. Colours, photos and custom work (Kuchu, zigzag/pico and fall)
 
 - Colours can look slightly different on different screens and in different light.
-- The Kuchu work and its thread colours are matched to the saree's colour combination by our design experts. Kuchu, and zigzag and saree fall (fall and pico), are custom work and are made for your order. A saree prepared with fall, pico and Kuchu is a ready-to-drape saree.
+- The Kuchu work and its thread colours are matched to the saree's colour combination by our design experts. Kuchu, and zigzag (pico) and saree fall, are custom work and are made for your order. A saree prepared with fall, pico and Kuchu is a ready-to-drape saree.
 
 ## 5. Shipping and courier charges
 
 - Courier charge is waived for a single saree (one saree, quantity one) unless you have already placed another order to the same pincode in the last 24 hours, and for deliveries within Bangalore.
 - In other cases we will tell you the courier details and charge. You pay it, and we verify the payment before we dispatch.
 - Delivery times depend on the courier and your location. We will share the courier name and tracking details when we dispatch.
+- Custom work (Kuchu, and zigzag/pico with saree fall) is made for your order. It takes 2 to 3 days to get one saree ready, and one more day for each additional custom saree in the same order. We dispatch after that. Custom work has NO RETURN and NO EXCHANGE.
 
 ## 6. No return and no refund (final sale)
 
 **${FINAL_SALE_LINE}**
 
-- Sarees, Kuchu work and zigzag and fall finishing are not returnable or exchangeable, and we do not give a refund for a change of mind, a colour or design preference, or a size or fit preference.
+- Sarees, Kuchu work and zigzag (pico) and fall finishing are not returnable or exchangeable, and we do not give a refund for a change of mind, a colour or design preference, or a size or fit preference.
 - This does not apply when **we** reject or cancel your order or an item. In that case we refund the amount you paid for it to the UPI ID or UPI phone number you share with us.
 - If an item arrives damaged or is different from what you ordered, tell us within 48 hours of delivery on WhatsApp with clear photos or an unboxing video, and we will resolve it. [edit this period to suit your shop]
 

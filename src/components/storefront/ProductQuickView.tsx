@@ -136,6 +136,7 @@ export default function ProductQuickView({
 
             <KuchuPicker product={product} kuchuList={kuchuList} selectedId={kuchuId} onKuchu={onKuchu} tr={tr} />
             {onFall && <KuchuPicker kind="FALL" product={product} kuchuList={kuchuList} selectedId={fallId} onKuchu={onFall} tr={tr} />}
+            {(kuchu || fall) && <p style={{ margin: '0.2rem 0 0.6rem', fontSize: '0.8rem', color: '#555' }}>{tr('Custom work is made for you: ready in 2 to 3 days, then dispatched. More custom sarees in one order take longer.')}</p>}
             {kuchu && fall && <p style={{ margin: '0.2rem 0 0.6rem', fontSize: '0.8rem', fontWeight: 700, color: '#7a5a00' }}>{tr('Ready-to-drape saree: fall, pico and Kuchu work')}</p>}
 
             <div className="mr-pdp-actions">
