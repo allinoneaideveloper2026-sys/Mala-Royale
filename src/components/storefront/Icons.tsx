@@ -8,6 +8,7 @@ export const HeartIcon = ({ filled = false }: { filled?: boolean }) => (
   <svg {...base} fill={filled ? 'currentColor' : 'none'}><path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9Z" /></svg>
 );
 export const DressIcon = () => <svg {...base}><path d="M9 3h6l3 5-2 2v11H8V10L6 8l3-5Z" /><path d="M9 3a3 3 0 0 0 6 0" /></svg>;
+export const SareeIcon = () => <svg {...base}><path d="M8 3h8l1.5 4-3 2.5L17 21H7l2.5-11.5-3-2.5L8 3Z" /><path d="M10.5 9.5V21" /><path d="M12 9.5V21" /><path d="M13.5 9.5V21" /><path d="M5.5 7.5h13" /></svg>;
 export const TasselIcon = () => <svg {...base}><path d="M12 3v7" /><path d="M8.5 10h7" /><path d="M9 10l-1 11" /><path d="M12 10v11" /><path d="M15 10l1 11" /></svg>;
 export const SparkleIcon = () => <svg {...base}><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" /></svg>;
 export const TruckIcon = () => <svg {...base}><path d="M3 7h11v9H3Z" /><path d="M14 10h4l3 3v3h-7" /><circle cx="7" cy="17.5" r="1.8" /><circle cx="17" cy="17.5" r="1.8" /></svg>;
