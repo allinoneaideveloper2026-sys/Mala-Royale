@@ -184,3 +184,27 @@ h1, .mr-hero h1 {
     max-width: 160px;
   }
 }
+
+/* ---------- phones and touch screens: force full-width content (round 10) ----------
+   The shop column was narrowing on phones. Each level of the chain is set to the full
+   width of the screen, with one product column. Desktop rules above are not affected. */
+@media (max-width: 900px), (hover: none) and (pointer: coarse) {
+  .mr-page {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .mr-shop {
+    width: 100%;
+    max-width: 100%;
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .mr-main {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  #mr-catalog {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
