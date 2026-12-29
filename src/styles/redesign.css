@@ -111,14 +111,21 @@ h1, .mr-hero h1 {
 /* Laptops, desktops, large screens: everything scales with the window */
 @media (min-width: 901px) {
   .mr-header-row, .mr-nav, .mr-wrap, .mr-section, .mr-shop {
-    max-width: min(1440px, 94vw);
+    max-width: min(1600px, 94vw);
   }
   .mr-shop {
     grid-template-columns: clamp(220px, 17vw, 280px) minmax(0, 1fr);
     gap: clamp(1rem, 2vw, 2rem);
   }
+  /* Main column and product grid fill the space beside the filters */
+  .mr-main {
+    width: 100%;
+    min-width: 0;
+  }
   #mr-catalog {
-    grid-template-columns: repeat(auto-fill, minmax(clamp(200px, 15vw, 270px), 1fr)) !important;
+    width: 100%;
+    justify-self: stretch;
+    grid-template-columns: repeat(auto-fill, minmax(clamp(220px, 14vw, 260px), 1fr)) !important;
     gap: clamp(1rem, 2vw, 1.8rem) !important;
   }
   /* Rails (popular, recently viewed) fill the row and start from the left */
