@@ -413,13 +413,13 @@ body { background: radial-gradient(1200px 500px at 50% -80px, rgba(217,189,131,.
 .mr-drawer { position: absolute; top: 0; bottom: 0; left: 0; width: min(330px, 88vw); background: #fff; padding: 1rem; overflow-y: auto; animation: mr-slide .25s ease; }
 .mr-drawer-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: .6rem; }
 @keyframes mr-slide { from { transform: translateX(-30px); opacity: 0; } }
-@media (max-width: 900px), (hover: none) and (pointer: coarse) { .mr-shop { grid-template-columns: 1fr; } .mr-side { display: none; } .mr-filters-open { display: inline-flex; } }
+@media (max-width: 900px) { .mr-shop { grid-template-columns: 1fr; } .mr-side { display: none; } .mr-filters-open { display: inline-flex; } }
 .mr-host-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 1.4rem; align-items: start; }
 .mr-host-layout > :not(.mr-host-menu) { grid-column: 2; min-width: 0; }
 .mr-host-menu { grid-column: 1; grid-row: 1 / span 40; position: sticky; top: 110px; flex-direction: column !important; overflow: visible !important; border-bottom: 0 !important; background: #fff; border: 1px solid #e4dccb !important; border-radius: 14px; padding: .5rem; }
 .mr-host-menu button { text-align: left; border-radius: 10px !important; border-bottom: 0 !important; }
 .mr-host-menu button[aria-selected="true"] { background: #101D38 !important; color: #D9BD83 !important; }
-@media (max-width: 900px), (hover: none) and (pointer: coarse) { .mr-host-layout { display: block; } .mr-host-menu { position: static; flex-direction: row !important; overflow-x: auto !important; margin-bottom: 1rem; } }
+@media (max-width: 900px) { .mr-host-layout { display: block; } .mr-host-menu { position: static; flex-direction: row !important; overflow-x: auto !important; margin-bottom: 1rem; } }
 .mr-studio-sub { margin: -.2rem 0 .8rem; color: #555; }
 .mr-studio-row { display: flex; gap: 1rem; overflow-x: auto; padding-bottom: .6rem; }
 .mr-studio-card { flex: 0 0 240px; display: flex; flex-direction: column; gap: .6rem; padding: 1rem; border-radius: 18px; color: #FAF5E9; background: linear-gradient(160deg, #101D38, #263C60); box-shadow: 0 14px 28px rgba(16,29,56,.25); }
@@ -438,13 +438,13 @@ body { background: radial-gradient(1200px 500px at 50% -80px, rgba(217,189,131,.
 .mr-catchips { display: none; gap: .5rem; overflow-x: auto; padding: .2rem 0 .6rem; scrollbar-width: none; }
 .mr-catchips .mr-chip { flex: 0 0 auto; }
 .mr-catchips .mr-chip[aria-pressed="true"] { background: #101D38; color: #D9BD83; }
-@media (max-width: 900px), (hover: none) and (pointer: coarse) { .mr-catchips { display: flex; } }
+@media (max-width: 900px) { .mr-catchips { display: flex; } }
 @media (min-width: 901px) and (hover: hover) {
   .mr-studio-row { display: grid; grid-template-columns: repeat(4, 1fr); overflow: visible; }
   .mr-studio-card { flex: initial; }
   .mr-steps > *:not(:last-child) .mr-step::after { content: ''; position: absolute; top: 2.1rem; right: -1.2rem; width: 1.2rem; height: 2px; background: #D9BD83; }
 }
-@media (max-width: 720px), (hover: none) and (pointer: coarse) {
+@media (max-width: 720px) {
   .mr-header-row { flex-wrap: wrap; row-gap: .4rem; }
   .mr-search { order: 3; flex: 1 1 100%; max-width: none; margin-left: 0; }
   .mr-account-label, .mr-orders-text { display: none; }
@@ -471,7 +471,7 @@ body { background: radial-gradient(1200px 500px at 50% -80px, rgba(217,189,131,.
 .mr-studio-actions { padding: 0 .3rem .3rem; }
 
 /* ===== Phone fixes from live screenshots ===== */
-@media (max-width: 720px), (hover: none) and (pointer: coarse) {
+@media (max-width: 720px) {
   .mr-hero img { transform: none !important; margin-bottom: .5rem; }
   .mr-trust { grid-template-columns: repeat(4, 1fr) !important; gap: .4rem; margin-top: .8rem; }
   .mr-trust-card { padding: .5rem .3rem; text-align: center; align-items: center; border-radius: 14px; }
@@ -499,7 +499,7 @@ body { background: radial-gradient(1200px 500px at 50% -80px, rgba(217,189,131,.
 .mr-studio-play { width: 40px; height: 40px; font-size: .9rem; }
 .mr-studio-actions { gap: .3rem; }
 .mr-studio-actions .mr-btn { padding: .3rem .7rem; font-size: .75rem; }
-@media (max-width: 720px), (hover: none) and (pointer: coarse) {
+@media (max-width: 720px) {
   .mr-studio-card { flex: 0 0 min(150px, 46vw) !important; }
   /* Ordering steps: four tiles side by side at their normal size, swipe to see them all, nothing hidden */
   .mr-steps { display: flex !important; overflow-x: auto; scroll-snap-type: x mandatory; gap: .8rem; margin-top: 1.4rem; padding-bottom: .6rem; }
@@ -514,7 +514,7 @@ body { background: radial-gradient(1200px 500px at 50% -80px, rgba(217,189,131,.
 }
 
 /* ===== Phone: show whole pictures and whole step tiles ===== */
-@media (max-width: 720px), (hover: none) and (pointer: coarse) {
+@media (max-width: 720px) {
   .mr-showcase > div { flex: 0 0 min(150px, 40vw) !important; }
   .mr-showcase-card { height: auto; }
   .mr-showcase-media { height: auto !important; aspect-ratio: 4 / 5; background: #f3ecda; }

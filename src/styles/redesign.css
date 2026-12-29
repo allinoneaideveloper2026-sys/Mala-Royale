@@ -155,7 +155,7 @@ h1, .mr-hero h1 {
 }
 
 /* Phones and touch screens: symmetric, centred content */
-@media (max-width: 900px), (hover: none) and (pointer: coarse) {
+@media (max-width: 900px) {
   .mr-main {
     width: 100%;
     min-width: 0;
@@ -188,7 +188,7 @@ h1, .mr-hero h1 {
 /* ---------- phones and touch screens: force full-width content (round 10) ----------
    The shop column was narrowing on phones. Each level of the chain is set to the full
    width of the screen, with one product column. Desktop rules above are not affected. */
-@media (max-width: 900px), (hover: none) and (pointer: coarse) {
+@media (max-width: 900px) {
   .mr-page {
     width: 100%;
     max-width: 100%;
@@ -212,7 +212,7 @@ h1, .mr-hero h1 {
 /* ---------- phones: symmetric left and right spacing (round 11) ----------
    Stops sideways overflow that shifted the content to one side, and removes the
    negative bleed margin on the filter bar so both edges have the same gap. Desktop unaffected. */
-@media (max-width: 900px), (hover: none) and (pointer: coarse) {
+@media (max-width: 900px) {
   html,
   body {
     overflow-x: hidden;
