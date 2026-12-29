@@ -85,23 +85,18 @@ service cloud.firestore {
       allow create, delete: if isStaff();
       // Staff can change anything. A customer may only LOWER the quantity, by at most 10, and only in the
       // same write that creates their own brand-new order (this is how stock is blocked when an order is placed).
-      allow update: if isStaff() || (
-        hasSession()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['quantity', 'lastReservationOrderId'])
-        && resource.data.get('quantity', null) is number
-        && request.resource.data.quantity is number
-        && request.resource.data.quantity >= 0
-        && request.resource.data.quantity < resource.data.quantity
-        && resource.data.quantity - request.resource.data.quantity <= 10
-        && request.resource.data.lastReservationOrderId is string
-        && !exists(/databases/$(database)/documents/orders/$(request.resource.data.lastReservationOrderId))
-        && existsAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastReservationOrderId))
-        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastReservationOrderId)).data.userId == request.auth.uid
-      );
+      // Stock is changed by staff, or by the shop's server when an order is placed.
+      allow update: if isStaff();
+    }
+
+    // One small marker per customer who has ordered. Written only by the shop's server.
+    match /orderers/{uid} {
+      allow read, write: if false;
     }
 
     match /settings/{settingId} {
-      allow read: if true;
+      // The shop's contact number is visible to staff and to customers who have placed an order.
+      allow read: if settingId != 'contact' || isStaff() || (hasSession() && exists(/databases/$(database)/documents/orderers/$(request.auth.uid)));
       // The site pages (About, Contact, Terms) can only be edited by the developer.
       allow write: if isStaff() && settingId != 'pages';
     }
@@ -116,15 +111,8 @@ service cloud.firestore {
     }
 
     match /orders/{orderId} {
-      allow create: if hasSession()
-        && request.resource.data.userId == request.auth.uid
-        && request.resource.data.courierNoticeAccepted == true
-        // Payment screenshots must be Cloudinary links (or empty), never another website.
-        && request.resource.data.get('itemPayment', {}).get('screenshotUrl', '') is string
-        && (
-          request.resource.data.get('itemPayment', {}).get('screenshotUrl', '') == ''
-          || request.resource.data.itemPayment.screenshotUrl.matches('^https://res[.]cloudinary[.]com/.+')
-        );
+      // Orders are created only by the shop's server (Worker route /api/create-order), never by a browser.
+      allow create: if false;
       allow read: if isStaff() || (hasSession() && resource.data.userId == request.auth.uid);
       allow update: if isStaff() || (
         hasSession()
@@ -169,8 +157,7 @@ service cloud.firestore {
         resource == null || resource.data.userId == request.auth.uid || isStaff()
       );
       allow list: if false;
-      allow create: if hasSession() && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if false;
+      allow create, update, delete: if false; // written only by the shop's server
     }
 
     // Customer enquiries from the website chat form. Only staff can read or manage them.
