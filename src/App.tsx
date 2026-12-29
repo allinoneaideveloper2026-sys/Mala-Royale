@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState, Suspense, lazy } from 'react';
+import React, { useEffect, useMemo, useRef, useState, Suspense } from 'react';
 import { GoogleAuthProvider, linkWithPopup, onAuthStateChanged, signInAnonymously, signInWithCredential, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { CONFIG } from './config';
 import { LANGUAGES, LANGUAGE_STORAGE_KEY, TrContext, buildStrings, isUiLanguage, makeTr, type UiLanguage } from './lang/ui';
@@ -79,14 +79,10 @@ import DeliveryAddressFields from './components/checkout/DeliveryAddressFields';
 import { validateProductMedia, ProductGallery } from './components/storefront/ProductMedia';
 
 // Heavy, staff-only or rarely used screens are loaded on demand so the customer storefront bundle stays small.
-const HostAnalytics = lazy(() => import('./components/host/HostAnalytics'));
-const ShopperSignals = lazy(() => import('./components/host/ShopperSignals'));
-const MasterLedger = lazy(() => import('./components/host/MasterLedger'));
-const FeedbackPanel = lazy(() => import('./components/host/FeedbackPanel'));
-const HostOrderActions = lazy(() => import('./components/host/HostOrderActions'));
-const ParcelSheet = lazy(() => import('./components/host/ParcelSheet'));
-const ShareMenu = lazy(() => import('./components/storefront/ShareMenu'));
-const LazyFallback = () => <p style={{ padding: '0.75rem', color: '#6b6b6b' }}>Loading…</p>;
+import { ShareMenu, HostAnalytics, ShopperSignals, MasterLedger, FeedbackPanel, HostOrderActions, ParcelSheet, LazyFallback } from './app/lazyPanels';
+import { orderSummary } from './app/orderSummary';
+import { confirmHostAction } from './app/hostConsent';
+import { scrollToCatalog } from './app/catalogScroll';
 
 export default function App() {
   // Navigation & Authentication State
@@ -645,10 +641,6 @@ export default function App() {
     }
   };
 
-  const confirmHostAction = (message: string) => {
-    if (typeof window === 'undefined') return true;
-    return window.confirm(`${message} This action requires host consent.`);
-  };
 
   // Pop-up confirmation for each host decision (accept / hold / reject / delete).
   const [acceptDialog, setAcceptDialog] = useState<null | {
@@ -693,9 +685,6 @@ export default function App() {
     if (!firebaseConfigured || !isStaff) return;
     void logAudit(actor(), action, targetType, targetId, summary).catch(error => console.warn('Audit entry not saved:', error));
   };
-  const orderSummary = (order: Order | undefined) => (order
-    ? `${order.address?.fullName || 'Customer'} · ${order.items.length} item(s) · ₹${order.itemTotal}`
-    : '');
 
   // Developer Action: Add Host Email Whitelist
   const handleAddHost = async (e: React.FormEvent) => {
@@ -2135,7 +2124,6 @@ export default function App() {
     colorMap.set(product.color, entry);
   });
   const colorTiles: ColorTile[] = Array.from(colorMap.values()).sort((left, right) => right.count - left.count);
-  const scrollToCatalog = () => window.setTimeout(() => document.getElementById('mr-catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
 
   const hasKuchu = (product: Product) => compatibleKuchu(product, kuchuList).length > 0;
   const hasFall = (product: Product) => compatibleKuchu(product, kuchuList, 'FALL').length > 0;
