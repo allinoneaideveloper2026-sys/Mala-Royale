@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { benefitText, offerEnds, offerHeadline, ruleIsLive, type DiscountRule } from '../../domain/discounts';
 import type { Product } from '../../domain/types';
+import { SparkleIcon } from './Icons';
 import { buildOffers, type BrowsingContext, type OfferAction } from '../AIOfferBanner/offerEngine';
 
 interface Slide { id: string; title: string; line: string; small: string; cta: string; image?: string; go: () => void }
@@ -44,7 +45,7 @@ export default function OfferBanner({ rules, products, context, activeCategory, 
       <div className="mr-promo-inner" key={slide.id}>
         {slide.image
           ? <img src={slide.image} alt="" style={{ width: '56px', height: '56px', objectFit: 'cover', borderRadius: '10px' }} />
-          : <span className="mr-promo-spark" aria-hidden="true">✨</span>}
+          : <span className="mr-promo-spark" aria-hidden="true"><SparkleIcon /></span>}
         <div style={{ textAlign: 'center' }}>
           <div className="mr-promo-title">{slide.title}</div>
           <div className="mr-promo-line">{slide.line}</div>

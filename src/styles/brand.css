@@ -361,7 +361,9 @@ body { background: radial-gradient(1200px 500px at 50% -80px, rgba(217,189,131,.
 .mr-trust-card { display: flex; flex-direction: column; gap: .25rem; padding: 1rem 1.1rem; border-radius: 18px; background: linear-gradient(160deg, #fff, #fbf6ea); border: 1px solid rgba(217,189,131,.55); box-shadow: 0 12px 26px rgba(16,29,56,.10); transition: transform .3s ease, box-shadow .3s ease; }
 .mr-trust-card strong { font-family: var(--mr-font-display); font-size: 1.05rem; color: #101D38; }
 .mr-trust-card span:last-child { font-size: .85rem; color: #555; }
-.mr-trust-icon { font-size: 1.6rem; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; background: #101D38; box-shadow: 0 6px 0 rgba(217,189,131,.55); }
+.mr-trust-icon { font-size: 1.6rem; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; background: #101D38; color: var(--mr-gold); box-shadow: 0 6px 0 rgba(217,189,131,.55); }
+.mr-trust-icon svg { width: 24px; height: 24px; }
+.mr-glyph svg, .mr-value-icon svg, .mr-promo-spark svg { width: 1em; height: 1em; vertical-align: -0.125em; display: inline-block; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) { .mr-trust-card:hover { transform: perspective(800px) rotateX(5deg) translateY(-6px); box-shadow: 0 24px 40px rgba(16,29,56,.2); } }
 @supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) { .mr-wrap { animation: mr-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; } } }
 
@@ -473,6 +475,7 @@ body { background: radial-gradient(1200px 500px at 50% -80px, rgba(217,189,131,.
   .mr-trust { grid-template-columns: repeat(4, 1fr) !important; gap: .4rem; margin-top: .8rem; }
   .mr-trust-card { padding: .5rem .3rem; text-align: center; align-items: center; border-radius: 14px; }
   .mr-trust-icon { width: 34px; height: 34px; font-size: 1.1rem; border-radius: 10px; }
+  .mr-trust-icon svg { width: 18px; height: 18px; }
   .mr-trust-card strong { font-size: .68rem; line-height: 1.2; }
   .mr-showcase > div { flex-basis: calc((100vw - 2.4rem) / 3.2) !important; }
   .mr-steps { grid-template-columns: repeat(4, 1fr) !important; gap: .4rem; margin-top: 1.4rem; }

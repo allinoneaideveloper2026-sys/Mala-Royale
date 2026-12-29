@@ -9,7 +9,7 @@ import SiteHeader from './components/storefront/SiteHeader';
 import { CategoryTiles, TrustRow, ColorRow, HeroBanner, ProductSkeletons, type CategoryTile, type ColorTile } from './components/storefront/HomeSections';
 import KuchuPicker from './components/storefront/KuchuPicker';
 import ProductQuickView from './components/storefront/ProductQuickView';
-import { HeartIcon } from './components/storefront/Icons';
+import { CheckIcon, HeartIcon, SparkleIcon } from './components/storefront/Icons';
 import SiteFooter from './components/storefront/SiteFooter';
 import SitePageView from './components/storefront/SitePageView';
 import CustomerProfileModal from './components/profile/CustomerProfileModal';
@@ -3094,13 +3094,13 @@ export default function App() {
                         </div>
                         {discountApplied && (
                           <div role="status" style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', marginTop: '0.4rem', color: '#1b7a3a', fontWeight: 700 }}>
-                            <span>🎉 {discountApplied.name}</span>
+                            <span><span className="mr-glyph"><SparkleIcon /></span> {discountApplied.name}</span>
                             <span>−₹{discountAmount}</span>
                           </div>
                         )}
                         {offerNudge && (
                           <div role="status" style={{ marginTop: '0.5rem', padding: '0.5rem 0.7rem', background: 'var(--mr-tint)', border: '1px dashed var(--mr-gold)', borderRadius: '8px', fontSize: '0.85rem' }}>
-                            ✨ {tr('Add')} <strong>₹{offerNudge.shortBy}</strong> {tr('more to get')} <strong>{benefitText(offerNudge.rule)}</strong>
+                            <span className="mr-glyph"><SparkleIcon /></span> {tr('Add')} <strong>₹{offerNudge.shortBy}</strong> {tr('more to get')} <strong>{benefitText(offerNudge.rule)}</strong>
                           </div>
                         )}
                         <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', marginTop: '0.4rem', fontWeight: 'bold', fontSize: '1.1rem' }}>
@@ -3147,7 +3147,7 @@ export default function App() {
                     ))}
                     {discountApplied && (
                       <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', marginTop: '0.5rem', color: '#1b7a3a', fontWeight: 700 }}>
-                        <span>🎉 {discountApplied.name}</span>
+                        <span><span className="mr-glyph"><SparkleIcon /></span> {discountApplied.name}</span>
                         <span>−₹{discountAmount}</span>
                       </div>
                     )}
@@ -3370,7 +3370,7 @@ export default function App() {
             {placedOrder && (
               <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.6)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1100, padding: '1rem' }}>
                 <div role="dialog" aria-label={tr('Order placed')} style={{ backgroundColor: '#fff', maxWidth: '460px', width: '100%', maxHeight: '90vh', overflowY: 'auto', borderRadius: '12px', padding: '1.8rem', textAlign: 'center' }}>
-                  <div style={{ fontSize: '2.4rem' }} aria-hidden="true">✅</div>
+                  <div style={{ fontSize: '2.4rem' }} aria-hidden="true"><span className="mr-glyph"><CheckIcon /></span></div>
                   <h2 style={{ color: 'var(--mr-primary)', margin: '0.3rem 0' }}>{tr('Order placed!')}</h2>
                   <p style={{ margin: '0.3rem 0', color: '#555' }}>{tr('Thank you, {name}. Your order ID is:', { name: placedOrder.name })}</p>
                   <div style={{ fontFamily: 'monospace', fontSize: '1.3rem', fontWeight: 'bold', backgroundColor: 'var(--mr-tint)', padding: '0.7rem', borderRadius: '6px', letterSpacing: '0.04em', wordBreak: 'break-all' }}>{placedOrder.orderId}</div>
@@ -3492,7 +3492,7 @@ export default function App() {
               </div>
               {enquirySent ? (
                 <div style={{ padding: '1.3rem', textAlign: 'center', backgroundColor: '#ece5dd' }}>
-                  <div style={{ fontSize: '2rem' }} aria-hidden="true">✅</div>
+                  <div style={{ fontSize: '2rem' }} aria-hidden="true"><span className="mr-glyph"><CheckIcon /></span></div>
                   <strong>{tr('Enquiry sent!')}</strong>
                   <p style={{ color: '#555', fontSize: '0.85rem' }}>{tr('We will reply to you on WhatsApp shortly.')}</p>
                   <button type="button" onClick={() => { setEnquirySent(false); setEnquiryProduct(null); setIsEnquiryOpen(false); }} style={{ backgroundColor: '#25d366', color: '#fff', border: 'none', borderRadius: '8px', padding: '0.55rem 1.2rem', fontWeight: 'bold', cursor: 'pointer' }}>{tr('Close')}</button>

@@ -1,5 +1,6 @@
 import { colorLabel } from '../../domain/itemCode';
 import React from 'react';
+import { DressIcon, SparkleIcon, TasselIcon, TruckIcon } from './Icons';
 
 /** Full-width banner with the brand artwork and two shortcuts. */
 export function HeroBanner({ onShop, onKuchu, tr }: { onShop: () => void; onKuchu?: () => void; tr: (text: string) => string }) {
@@ -55,10 +56,10 @@ export function CategoryTiles({ tiles, active, onSelect, tr, kuchu }: { tiles: C
 }
 
 const TRUST = [
-  { icon: '👗', title: 'Saree boutique', text: 'Genuine, trending, luxurious sarees' },
-  { icon: '🧵', title: 'Saree + Kuchu work', text: 'Hand-finished tassels matched to your saree' },
-  { icon: '✨', title: 'Ready to drape', text: 'Fall, pico and Kuchu: a fully finished saree' },
-  { icon: '🚚', title: 'Delivery across India', text: 'India Post, DTDC and Blue Dart' },
+  { Icon: DressIcon, title: 'Saree boutique', text: 'Genuine, trending, luxurious sarees' },
+  { Icon: TasselIcon, title: 'Saree + Kuchu work', text: 'Hand-finished tassels matched to your saree' },
+  { Icon: SparkleIcon, title: 'Ready to drape', text: 'Fall, pico and Kuchu: a fully finished saree' },
+  { Icon: TruckIcon, title: 'Delivery across India', text: 'India Post, DTDC and Blue Dart' },
 ];
 
 export function TrustRow({ tr }: { tr: (text: string) => string }) {
@@ -66,7 +67,7 @@ export function TrustRow({ tr }: { tr: (text: string) => string }) {
     <section className="mr-wrap mr-trust" aria-label={tr('Why Mala Royale')}>
       {TRUST.map(item => (
         <div key={item.title} className="mr-trust-card">
-          <span className="mr-trust-icon" aria-hidden="true">{item.icon}</span>
+          <span className="mr-trust-icon" aria-hidden="true"><item.Icon /></span>
           <strong>{tr(item.title)}</strong>
           <span>{tr(item.text)}</span>
         </div>

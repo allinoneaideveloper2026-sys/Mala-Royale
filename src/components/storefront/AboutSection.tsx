@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { FeedbackSentiment } from '../../domain/types';
 import { useTr } from '../../lang/ui';
 import { ScrollReveal, SectionHeading } from './StorefrontSections';
+import { ChatIcon, CrownIcon, GemIcon, HeartIcon, SparkleIcon } from './Icons';
 import './Storefront.css';
 
 /** Short feedback works best. Change this number to allow longer or shorter comments. */
@@ -34,11 +35,11 @@ export default function AboutSection({ onSubmitFeedback, signInButton }: AboutSe
   const [result, setResult] = useState<FeedbackResult | null>(null);
 
   const values = [
-    { icon: '💎', title: tr('Genuine'), text: tr('Every piece is authentic and carefully checked before it reaches you.') },
-    { icon: '👑', title: tr('Luxury, fairly priced'), text: tr('Premium quality at the best prices, with offers you will love.') },
-    { icon: '✨', title: tr('Always trending'), text: tr('Fresh arrivals that follow what women love right now.') },
-    { icon: '🌸', title: tr('Empowering women'), text: tr('A home business built with passion, celebrating women and their dreams.') },
-    { icon: '🤝', title: tr('Hassle-free'), text: tr('Simple ordering, clear updates and caring support at every step.') },
+    { Icon: GemIcon, title: tr('Genuine'), text: tr('Every piece is authentic and carefully checked before it reaches you.') },
+    { Icon: CrownIcon, title: tr('Luxury, fairly priced'), text: tr('Premium quality at the best prices, with offers you will love.') },
+    { Icon: SparkleIcon, title: tr('Always trending'), text: tr('Fresh arrivals that follow what women love right now.') },
+    { Icon: HeartIcon, title: tr('Empowering women'), text: tr('A home business built with passion, celebrating women and their dreams.') },
+    { Icon: ChatIcon, title: tr('Hassle-free'), text: tr('Simple ordering, clear updates and caring support at every step.') },
   ];
 
   const submit = async (event: React.FormEvent) => {
@@ -79,7 +80,7 @@ export default function AboutSection({ onSubmitFeedback, signInButton }: AboutSe
           {values.map((value, index) => (
             <ScrollReveal key={value.title} delay={index * 90} from="zoom">
               <div className="mr-value">
-                <div className="mr-value-icon" aria-hidden="true">{value.icon}</div>
+                <div className="mr-value-icon" aria-hidden="true"><value.Icon /></div>
                 <h4>{value.title}</h4>
                 <p>{value.text}</p>
               </div>

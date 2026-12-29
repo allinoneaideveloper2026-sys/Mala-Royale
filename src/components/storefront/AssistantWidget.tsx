@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { Product } from '../../domain/types';
+import { SparkleIcon } from './Icons';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -95,13 +96,13 @@ export default function AssistantWidget({
     <>
       {!open && (
         <button type="button" className="mr-ask" onClick={() => setOpen(true)} aria-label={tr('Ask Mala, the shopping assistant')}>
-          <span aria-hidden="true">✨</span> {tr('Ask Mala')}
+          <span className="mr-glyph" aria-hidden="true"><SparkleIcon /></span> {tr('Ask Mala')}
         </button>
       )}
       {open && (
         <section className="mr-assistant" role="dialog" aria-label={tr('Shopping assistant')}>
           <header className="mr-assistant-head">
-            <strong className="mr-display" style={{ fontSize: '1.2rem' }}>✨ {tr('Ask Mala')}</strong>
+            <strong className="mr-display" style={{ fontSize: '1.2rem' }}><span className="mr-glyph"><SparkleIcon /></span> {tr('Ask Mala')}</strong>
             <button type="button" onClick={() => setOpen(false)} aria-label={tr('Close')} style={{ background: 'none', border: 0, color: 'var(--mr-gold)', fontSize: '1.4rem', cursor: 'pointer' }}>×</button>
           </header>
           <div className="mr-assistant-body" aria-live="polite">
