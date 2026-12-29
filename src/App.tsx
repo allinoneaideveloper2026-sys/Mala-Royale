@@ -2348,7 +2348,7 @@ export default function App() {
       {!isStaff && <ValueStrip />}
 
       {/* MAIN CONTENT AREA */}
-      <div style={{ maxWidth: '1100px', margin: '2rem auto', padding: '0 1rem' }}>
+      <div className="mr-page">
         {firebaseConfigured && firebaseLoading && <p role="status">Checking Google account and host access...</p>}
 
         {/* ------------------------------------------------------------------------- */}
