@@ -105,3 +105,59 @@ h1, .mr-hero h1 {
     animation: none !important;
   }
 }
+
+/* ---------- layout (round 5): fill wide screens, centre phones ---------- */
+
+/* Wide screens: use the space instead of leaving side margins empty */
+@media (min-width: 1100px) {
+  .mr-header-row, .mr-nav, .mr-wrap, .mr-section, .mr-shop {
+    max-width: 1440px;
+  }
+  .mr-shop {
+    grid-template-columns: 260px minmax(0, 1fr);
+  }
+  #mr-catalog {
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)) !important;
+  }
+  .mr-rail {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    overflow: visible;
+    justify-items: stretch;
+  }
+  .mr-rail button {
+    flex: none;
+    width: 100%;
+  }
+}
+
+/* Phones and touch screens: symmetric, centred content */
+@media (max-width: 900px), (hover: none) and (pointer: coarse) {
+  .mr-main {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+  }
+  #mr-catalog {
+    width: 100%;
+    justify-items: stretch;
+    justify-content: stretch;
+  }
+  #mr-catalog > * {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    justify-self: stretch;
+  }
+  .mr-rail {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    justify-items: center;
+    overflow: visible;
+  }
+  .mr-rail button {
+    flex: none;
+    width: 100%;
+    max-width: 160px;
+  }
+}
