@@ -41,16 +41,16 @@ export default function UpiPayBox({
 
   if (!upiId) {
     return fallbackQrUrl
-      ? <img src={fallbackQrUrl} alt={tr('Host payment QR code')} style={{ width: '200px', height: '200px', maxWidth: '100%', objectFit: 'contain', display: 'block', margin: '0 auto' }} />
+      ? <img loading="lazy" src={fallbackQrUrl} alt={tr('Host payment QR code')} style={{ width: '200px', height: '200px', maxWidth: '100%', objectFit: 'contain', display: 'block', margin: '0 auto' }} />
       : <p role="status" style={{ marginBottom: 0, color: '#8a4b08' }}>{tr('The host has not added a payment QR yet.')}</p>;
   }
 
   return (
     <div style={{ textAlign: 'center', display: 'grid', gap: '0.5rem', justifyItems: 'center' }}>
       <strong style={{ fontSize: '1.05rem' }}>{tr('Pay exactly')} ₹{amount}</strong>
-      {qr && <img src={qr} alt={tr('Payment QR for this order')} style={{ width: '200px', height: '200px', maxWidth: '100%' }} />}
+      {qr && <img loading="lazy" src={qr} alt={tr('Payment QR for this order')} style={{ width: '200px', height: '200px', maxWidth: '100%' }} />}
       {!qr && !failed && <span role="status" style={{ color: '#666' }}>{tr('Preparing your payment QR...')}</span>}
-      {failed && fallbackQrUrl && <img src={fallbackQrUrl} alt={tr('Host payment QR code')} style={{ width: '200px', height: '200px', maxWidth: '100%', objectFit: 'contain' }} />}
+      {failed && fallbackQrUrl && <img loading="lazy" src={fallbackQrUrl} alt={tr('Host payment QR code')} style={{ width: '200px', height: '200px', maxWidth: '100%', objectFit: 'contain' }} />}
       <a href={link} style={{ backgroundColor: '#1b5e20', color: '#fff', padding: '0.6rem 1rem', borderRadius: '6px', textDecoration: 'none', fontWeight: 'bold' }}>
         {tr('Pay in your UPI app')} ₹{amount}
       </a>

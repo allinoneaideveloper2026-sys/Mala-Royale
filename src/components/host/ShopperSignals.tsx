@@ -64,7 +64,7 @@ export default function ShopperSignals({ products, orders, onPublish }: { produc
   return (
     <section style={{ background: 'var(--mr-tint)', border: '1px solid var(--mr-line)', borderRadius: '12px', padding: '1.1rem', margin: '1.5rem 0' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', alignItems: 'center', justifyContent: 'space-between' }}>
-        <h3 style={{ margin: 0 }}>🛍️ Shopper signals (last 14 days)</h3>
+        <h3 style={{ margin: 0 }}>Shopper signals (last 14 days)</h3>
         <button type="button" className="mr-btn mr-btn-ghost" disabled={busy} onClick={() => void load()}>{busy ? 'Loading...' : 'Refresh'}</button>
       </div>
       <p style={{ margin: '0.4rem 0 0.8rem', fontSize: '0.85rem', color: '#555' }}>

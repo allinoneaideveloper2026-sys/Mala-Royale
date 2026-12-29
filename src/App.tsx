@@ -9,7 +9,8 @@ import SiteHeader from './components/storefront/SiteHeader';
 import { CategoryTiles, TrustRow, ColorRow, HeroBanner, ProductSkeletons, type CategoryTile, type ColorTile } from './components/storefront/HomeSections';
 import KuchuPicker from './components/storefront/KuchuPicker';
 import ProductQuickView from './components/storefront/ProductQuickView';
-import { CheckIcon, HeartIcon, SparkleIcon } from './components/storefront/Icons';
+import { CheckIcon, ChatIcon, HeartIcon, SparkleIcon } from './components/storefront/Icons';
+import { optimizeImageUrl } from './components/AIOfferBanner/imageCache';
 import SiteFooter from './components/storefront/SiteFooter';
 import SitePageView from './components/storefront/SitePageView';
 import CustomerProfileModal from './components/profile/CustomerProfileModal';
@@ -2375,7 +2376,7 @@ export default function App() {
         {!firebaseLoading && role === 'DEVELOPER' && devView === 'PAGES' && <SitePagesEditor key={JSON.stringify(sitePages)} pages={sitePages} whatsapp={hostWhatsApp} onSave={handleSaveSitePages} />}
         {!firebaseLoading && role === 'DEVELOPER' && devView === 'HOME' && (
           <div style={{ backgroundColor: '#fff', padding: '1.8rem', borderRadius: '10px', boxShadow: '0 2px 10px rgba(0,0,0,0.08)', marginBottom: '2rem' }}>
-            <h2 style={{ color: 'var(--mr-primary)', marginTop: 0 }}>🛠️ Developer Telemetry & Host Access</h2>
+            <h2 style={{ color: 'var(--mr-primary)', marginTop: 0 }}>Developer Telemetry & Host Access</h2>
             <p style={{ fontSize: '0.9rem' }}>App Version: <strong>{CONFIG.version}</strong> | Active Orders in Engine: <strong>{activeOrders.length}</strong></p>
             <p style={{ fontSize: '0.85rem', margin: '0.3rem 0 0.8rem' }}>
               Screenshot reader (AI): <button type="button" onClick={() => void handleAcceptAiLicense()} style={{ cursor: 'pointer' }}>Accept AI model licence (one time)</button>
@@ -2444,7 +2445,7 @@ export default function App() {
         {/* ------------------------------------------------------------------------- */}
         {!firebaseLoading && (role === 'OWNER' || (role === 'DEVELOPER' && devView === 'HOST')) && (
           <div style={{ backgroundColor: '#fff', padding: '1.8rem', borderRadius: '10px', boxShadow: '0 2px 10px rgba(0,0,0,0.08)' }}>
-            <h2 style={{ color: 'var(--mr-primary)', marginTop: 0 }}>🏪 Host Management Panel</h2>
+            <h2 style={{ color: 'var(--mr-primary)', marginTop: 0 }}>Host Management Panel</h2>
 
             <div className="mr-host-layout">
             <div className="mr-host-menu" role="tablist" aria-label="Host sections" style={{ display: 'flex', gap: '0.3rem', overflowX: 'auto', borderBottom: '1px solid #ddd', margin: '0 0 1.2rem' }}>
@@ -2543,7 +2544,7 @@ export default function App() {
                         {kuchuList.filter(kuchu => kuchu.active).map(kuchu => (
                           <label key={kuchu.id} style={{ display: 'inline-flex', gap: '0.4rem', alignItems: 'center', padding: '0.3rem 0.6rem', border: '1px solid #ddd', borderRadius: '8px', background: '#fff', cursor: 'pointer', fontSize: '0.85rem' }}>
                             <input type="checkbox" checked={newProduct.compatibleKuchuIds.includes(kuchu.id)} onChange={event => setNewProduct({ ...newProduct, compatibleKuchuIds: event.target.checked ? [...newProduct.compatibleKuchuIds, kuchu.id] : newProduct.compatibleKuchuIds.filter(id => id !== kuchu.id) })} />
-                            {kuchu.photos[0] && <img src={kuchu.photos[0].url} alt="" style={{ width: '30px', height: '30px', objectFit: 'cover', borderRadius: '4px' }} />}
+                            {kuchu.photos[0] && <img loading="lazy" src={kuchu.photos[0].url} alt="" style={{ width: '30px', height: '30px', objectFit: 'cover', borderRadius: '4px' }} />}
                             {designKind(kuchu) === 'FALL' ? 'Zigzag (pico) & fall: ' : 'Kuchu: '}{kuchu.name} <code>{kuchu.id}</code> +₹{kuchu.price}
                           </label>
                         ))}
@@ -2574,7 +2575,7 @@ export default function App() {
                         {preview.isVideo ? (
                           <video src={preview.url} muted playsInline style={{ width: '84px', height: '84px', objectFit: 'cover', borderRadius: '6px' }} />
                         ) : (
-                          <img src={preview.url} alt={preview.name} style={{ width: '84px', height: '84px', objectFit: 'cover', borderRadius: '6px' }} />
+                          <img loading="lazy" src={preview.url} alt={preview.name} style={{ width: '84px', height: '84px', objectFit: 'cover', borderRadius: '6px' }} />
                         )}
                         <button type="button" aria-label={`Remove ${preview.name}`} onClick={() => removeProductMediaFile(index)} style={{ position: 'absolute', top: '-6px', right: '-6px', width: '22px', height: '22px', borderRadius: '50%', border: 'none', background: '#8b1e2d', color: '#fff', cursor: 'pointer', lineHeight: 1 }}>✕</button>
                       </div>
@@ -2605,7 +2606,7 @@ export default function App() {
                 {paymentQrUpdatedAt ? `Last updated: ${new Date(paymentQrUpdatedAt).toLocaleString()}` : paymentQrUrl ? 'Last updated: not recorded' : 'No QR uploaded yet.'}
               </p>
               {firebaseConfigured && (!CONFIG.cloudinary.cloudName || !CONFIG.cloudinary.uploadPreset) && <p role="status" style={{ color: '#8a4b08', fontSize: '0.85rem' }}>Configure VITE_CLOUDINARY_CLOUD_NAME and VITE_CLOUDINARY_UPLOAD_PRESET in the deployment environment to upload images.</p>}
-              {paymentQrUrl && <img src={paymentQrUrl} alt="Current checkout payment QR" style={{ width: '160px', height: '160px', objectFit: 'contain', display: 'block', marginBottom: '0.8rem' }} />}
+              {paymentQrUrl && <img loading="lazy" src={paymentQrUrl} alt="Current checkout payment QR" style={{ width: '160px', height: '160px', objectFit: 'contain', display: 'block', marginBottom: '0.8rem' }} />}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.7rem', alignItems: 'center' }}>
                 <input type="file" accept="image/*" onChange={handlePaymentQrSelection} />
                 <button type="button" disabled={!paymentQrFile || isUploadingQr} onClick={() => void handleCheckoutQrUpload()} style={{ backgroundColor: 'var(--mr-primary)', color: '#fff', border: 'none', padding: '0.6rem 1rem', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>
@@ -2940,7 +2941,7 @@ export default function App() {
             </div>}
             {filteredProducts.length === 0 && products.length === 0 && productsReady && (
               <div role="status" className="mr-fade-up" style={{ textAlign: 'center', padding: '3rem 1rem', color: 'var(--mr-primary)' }}>
-                <img src="./brand/icon-sarees.png" alt="" width="64" style={{ opacity: 0.9 }} />
+                <img loading="lazy" src="./brand/icon-sarees.png" alt="" width="64" style={{ opacity: 0.9 }} />
                 <h2 style={{ margin: '0.6rem 0 0.2rem' }}>{tr('Our new collection is being prepared')}</h2>
                 <p style={{ margin: 0, color: '#555' }}>{tr('Please check back soon.')}</p>
               </div>
@@ -2991,7 +2992,7 @@ export default function App() {
                         <p style={{ margin: '0.2rem 0', color: '#b45309', fontSize: '0.8rem', fontWeight: 'bold' }}>{tr('Only {count} left', { count: product.quantity })}</p>
                       )}
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.9rem', marginTop: '0.3rem' }}>
-                        <button type="button" onClick={() => openEnquiry(product)} style={linkButtonStyle}>{tr('💬 Ask about this')}</button>
+                        <button type="button" onClick={() => openEnquiry(product)} style={linkButtonStyle}><span className="mr-glyph" aria-hidden="true"><ChatIcon /></span> {tr('Ask about this')}</button>
                         <button type="button" onClick={() => shareProduct(product)} style={linkButtonStyle}>{tr('↗ Share')}</button>
                       </div>
                     </div>
@@ -3071,7 +3072,7 @@ export default function App() {
                       <div style={{ display: 'grid', gap: '0.9rem' }}>
                         {cart.map(line => (
                           <div key={lineKey(line)} style={{ display: 'flex', gap: '0.8rem', alignItems: 'center', borderBottom: '1px solid #eee', paddingBottom: '0.9rem' }}>
-                            <img src={line.product.image} alt="" style={{ width: '64px', height: '64px', objectFit: 'cover', borderRadius: '6px', flex: '0 0 64px' }} />
+                            <img loading="lazy" src={optimizeImageUrl(line.product.image, 160)} alt="" style={{ width: '64px', height: '64px', objectFit: 'cover', borderRadius: '6px', flex: '0 0 64px' }} />
                             <div style={{ flex: 1, minWidth: 0 }}>
                               <strong>{line.product.name}</strong>{line.product.color && <span style={{ marginLeft: '0.4rem', fontSize: '0.78rem', color: 'var(--mr-primary)' }}>({line.product.color})</span>}{line.kuchu && <div style={{ fontSize: '0.78rem', color: '#555' }}>Kuchu: {line.kuchu.name} <code>{line.kuchu.id}</code> (+₹{line.kuchu.price})</div>}{line.fall && <div style={{ fontSize: '0.78rem', color: '#555' }}>{tr('Zigzag (Pico) and fall')}: {line.fall.name} <code>{line.fall.id}</code> (+₹{line.fall.price})</div>}{line.kuchu && line.fall && <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#7a5a00' }}>{tr('Ready-to-drape saree: fall, pico and Kuchu work')}</div>}
                               <div style={{ fontSize: '0.85rem', color: '#666' }}>{tr('₹{price} each', { price: lineUnitPrice(line.product, line.kuchu, line.fall) })}{typeof line.product.quantity === 'number' && line.product.quantity <= 5 ? ` · ${tr('only {count} left', { count: line.product.quantity })}` : ''}</div>

@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { useTr } from '../../lang/ui';
 import { Product, ProductMedia } from '../../domain/types';
 import { MAX_PRODUCT_IMAGES, MAX_PRODUCT_VIDEOS, MAX_VIDEO_SECONDS } from '../../app/shared';
+import { optimizeImageUrl } from '../AIOfferBanner/imageCache';
 
 export function readVideoDuration(file: File): Promise<number> {
   return new Promise((resolve, reject) => {
@@ -165,7 +166,7 @@ function ZoomableImage({ src, alt, onZoom }: { src: string; alt: string; onZoom:
       onPointerCancel={onPointerUp}
       onPointerLeave={event => { if (event.pointerType === 'mouse') { pointers.current.delete(event.pointerId); setMoving(false); } }}
     >
-      <img
+      <img loading="lazy"
         src={src}
         alt={alt}
         draggable={false}
@@ -261,7 +262,7 @@ export function MediaLightbox({
           <div className="mr-fullview-thumbs">
             {items.map((item, position) => (
               <button key={item.url} type="button" aria-current={position === index} aria-label={`${tr('Photo')} ${position + 1}`} onClick={() => { setZoomed(false); setIndex(position); }}>
-                {item.type === 'video' ? <span style={{ display: 'grid', placeItems: 'center', width: '100%', height: '100%', background: '#111a30', color: '#fff' }}>▶</span> : <img src={item.url} alt="" />}
+                {item.type === 'video' ? <span style={{ display: 'grid', placeItems: 'center', width: '100%', height: '100%', background: '#111a30', color: '#fff' }}>▶</span> : <img loading="lazy" src={item.url} alt="" />}
               </button>
             ))}
           </div>
@@ -311,7 +312,7 @@ export function ProductGallery({ product, badges = [], onView, overlay, fit = 'c
         {selectedMedia.type === 'video' ? (
           <video src={selectedMedia.url} controls playsInline preload="metadata" onClick={event => event.stopPropagation()} style={fit === 'contain' ? { width: '100%', maxHeight: '72dvh', display: 'block', background: 'var(--mr-tint)' } : { width: '100%', aspectRatio: '4 / 5', objectFit: 'cover', display: 'block' }} />
         ) : (
-          <img src={selectedMedia.url} alt={product.name} loading="lazy" style={fit === 'contain' ? { width: '100%', height: 'auto', maxHeight: '72dvh', objectFit: 'contain', display: 'block', background: 'var(--mr-tint)' } : { width: '100%', aspectRatio: '4 / 5', objectFit: 'cover', display: 'block', background: 'var(--mr-tint)' }} />
+          <img src={optimizeImageUrl(selectedMedia.url, 1000)} alt={product.name} loading="lazy" style={fit === 'contain' ? { width: '100%', height: 'auto', maxHeight: '72dvh', objectFit: 'contain', display: 'block', background: 'var(--mr-tint)' } : { width: '100%', aspectRatio: '4 / 5', objectFit: 'cover', display: 'block', background: 'var(--mr-tint)' }} />
         )}
         <button
           type="button"
@@ -344,7 +345,7 @@ export function ProductGallery({ product, badges = [], onView, overlay, fit = 'c
               {item.type === 'video' ? (
                 <video src={item.url} muted playsInline preload="metadata" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               ) : (
-                <img src={item.url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <img loading="lazy" src={item.url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               )}
             </button>
           ))}

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type { Product } from '../../domain/types';
 import { useTr } from '../../lang/ui';
+import { LinkIcon } from './Icons';
 import './Storefront.css';
 
 export interface ShareMenuProps {
@@ -41,7 +42,7 @@ export default function ShareMenu({ product, onClose }: ShareMenuProps) {
   const encodedText = encodeURIComponent(message);
   const encodedUrl = encodeURIComponent(url);
   const targets: Target[] = [
-    { key: 'whatsapp', label: 'WhatsApp', glyph: '💬', color: '#25d366', href: `https://wa.me/?text=${encodeURIComponent(`${message} ${url}`)}` },
+    { key: 'whatsapp', label: 'WhatsApp', glyph: 'WA', color: '#25d366', href: `https://wa.me/?text=${encodeURIComponent(`${message} ${url}`)}` },
     { key: 'telegram', label: 'Telegram', glyph: '✈', color: '#229ed9', href: `https://t.me/share/url?url=${encodedUrl}&text=${encodedText}` },
     { key: 'facebook', label: 'Facebook', glyph: 'f', color: '#1877f2', href: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}` },
     { key: 'x', label: 'X', glyph: '𝕏', color: '#111111', href: `https://twitter.com/intent/tweet?text=${encodedText}&url=${encodedUrl}` },
@@ -84,7 +85,7 @@ export default function ShareMenu({ product, onClose }: ShareMenuProps) {
         </div>
 
         <div style={{ display: 'flex', gap: '0.8rem', alignItems: 'center', margin: '0.9rem 0', padding: '0.6rem', background: 'var(--mr-tint)', borderRadius: '12px' }}>
-          <img src={image} alt="" width={56} height={56} style={{ width: '56px', height: '56px', objectFit: 'cover', borderRadius: '10px' }} />
+          <img loading="lazy" src={image} alt="" width={56} height={56} style={{ width: '56px', height: '56px', objectFit: 'cover', borderRadius: '10px' }} />
           <div style={{ minWidth: 0 }}>
             <strong style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{product.name}</strong>
             <span style={{ color: 'var(--mr-primary)', fontWeight: 'bold' }}>₹{price}</span>
@@ -105,7 +106,7 @@ export default function ShareMenu({ product, onClose }: ShareMenuProps) {
             </a>
           ))}
           <button type="button" className="mr-share-item" onClick={() => void copyLink()}>
-            <span className="mr-share-icon" style={{ background: copied ? '#2e7d32' : '#555' }} aria-hidden="true">{copied ? '✓' : '🔗'}</span>
+            <span className="mr-share-icon" style={{ background: copied ? '#2e7d32' : '#555' }} aria-hidden="true">{copied ? '✓' : <LinkIcon />}</span>
             {copied ? tr('Copied') : tr('Copy link')}
           </button>
         </div>

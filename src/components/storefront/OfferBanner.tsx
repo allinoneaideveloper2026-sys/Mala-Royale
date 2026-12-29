@@ -44,7 +44,7 @@ export default function OfferBanner({ rules, products, context, activeCategory, 
     <section className="mr-promo" aria-label={tr('Offers')} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
       <div className="mr-promo-inner" key={slide.id}>
         {slide.image
-          ? <img src={slide.image} alt="" style={{ width: '56px', height: '56px', objectFit: 'cover', borderRadius: '10px' }} />
+          ? <img loading="lazy" src={slide.image} alt="" style={{ width: '56px', height: '56px', objectFit: 'cover', borderRadius: '10px' }} />
           : <span className="mr-promo-spark" aria-hidden="true"><SparkleIcon /></span>}
         <div style={{ textAlign: 'center' }}>
           <div className="mr-promo-title">{slide.title}</div>

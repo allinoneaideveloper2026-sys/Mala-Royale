@@ -38,7 +38,7 @@ export default function SitePagesEditor({
 
   return (
     <div style={{ background: '#fff', border: '1px solid var(--mr-line)', borderRadius: '12px', padding: '1.2rem' }}>
-      <h3 style={{ margin: '0 0 0.4rem' }}>📝 Site pages</h3>
+      <h3 style={{ margin: '0 0 0.4rem' }}>Site pages</h3>
       <p style={{ margin: '0 0 0.8rem', color: '#666', fontSize: '0.9rem' }}>
         Edit what customers read on About us, Contact and Terms &amp; Conditions. Format: <code>## Heading</code>, <code>- bullet</code>, a blank line between paragraphs, <code>**bold**</code>.
         <code>{' {{shop}}'}</code> and <code>{'{{whatsapp}}'}</code> fill in automatically. Have your CA or lawyer review the Terms before you rely on them.

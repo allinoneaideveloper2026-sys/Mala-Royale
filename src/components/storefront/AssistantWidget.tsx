@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { Product } from '../../domain/types';
 import { SparkleIcon } from './Icons';
+import { optimizeImageUrl } from '../AIOfferBanner/imageCache';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -121,7 +122,7 @@ export default function AssistantWidget({
                   <div style={{ display: 'grid', gap: '0.5rem', marginTop: '0.6rem' }}>
                     {message.productIds.map(id => products.find(product => product.id === id)).filter((product): product is Product => Boolean(product)).map(product => (
                       <div key={product.id} style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', background: '#fff', border: '1px solid var(--mr-line)', borderRadius: '10px', padding: '0.4rem' }}>
-                        <img src={product.image} alt={product.name} loading="lazy" style={{ width: '52px', height: '64px', objectFit: 'cover', borderRadius: '6px' }} />
+                        <img src={optimizeImageUrl(product.image, 160)} alt={product.name} loading="lazy" style={{ width: '52px', height: '64px', objectFit: 'cover', borderRadius: '6px' }} />
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ fontWeight: 700, fontSize: '0.85rem' }}>{product.name}</div>
                           <div style={{ fontSize: '0.8rem', color: '#555' }}>₹{product.offerPrice || product.price}{product.color ? ` · ${product.color}` : ''}</div>

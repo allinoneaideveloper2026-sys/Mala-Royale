@@ -32,7 +32,7 @@ export default function SiteFooter({
     <footer style={{ background: 'var(--mr-ink)', color: 'var(--mr-ivory)', marginTop: '3rem' }}>
       <div className="mr-wrap" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '2rem', padding: '2.4rem 1rem' }}>
         <div>
-          <img src="./brand/logo-monogram.png" alt="Mala Royale" width="72" height="72" style={{ width: '72px', height: '72px' }} />
+          <img loading="lazy" src="./brand/logo-monogram.png" alt="Mala Royale" width="72" height="72" style={{ width: '72px', height: '72px' }} />
           <p className="mr-display" style={{ fontSize: '1.3rem', margin: '0.6rem 0 0', color: 'var(--mr-gold)' }}>Where Tradition Meets Royalty.</p>
         </div>
         <div>

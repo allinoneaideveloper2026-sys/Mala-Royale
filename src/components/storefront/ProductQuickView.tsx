@@ -7,7 +7,8 @@ import { compatibleKuchu, lineRegularPrice, lineUnitPrice } from '../../domain/k
 import { isPurchasable } from '../../app/shared';
 import { ProductGallery } from './ProductMedia';
 import KuchuPicker from './KuchuPicker';
-import { HeartIcon } from './Icons';
+import { ChatIcon, HeartIcon } from './Icons';
+import { optimizeImageUrl } from '../AIOfferBanner/imageCache';
 
 /** Full product page in a pop-up: photos, colour choices, Kuchu and thread, delivery check, and "more like this". */
 export default function ProductQuickView({
@@ -144,7 +145,7 @@ export default function ProductQuickView({
               <button type="button" className="mr-btn mr-btn-gold" disabled={!purchasable} onClick={onBuy}>{tr('Buy now')}</button>
               <button type="button" className="mr-btn mr-btn-ghost" onClick={onShare}>{tr('Share')}</button>
               {reelUrl && <a className="mr-btn mr-btn-ghost" href={reelUrl} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}>▶ {tr('Watch reel')}</a>}
-              {enquiryLink && <a className="mr-btn mr-btn-ghost" href={enquiryLink} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>💬 {tr('Ask on WhatsApp')}</a>}
+              {enquiryLink && <a className="mr-btn mr-btn-ghost" href={enquiryLink} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}><span className="mr-glyph" aria-hidden="true"><ChatIcon /></span> {tr('Ask on WhatsApp')}</a>}
             </div>
             {!purchasable && <p role="status" style={{ color: '#b45309' }}>{tr('This item is not available right now.')}</p>}
 
@@ -169,7 +170,7 @@ export default function ProductQuickView({
             <div className="mr-more">
               {related.map(item => (
                 <button key={item.id} type="button" onClick={() => onOpen(item.id)}>
-                  <img src={item.image} alt={item.name} loading="lazy" />
+                  <img src={optimizeImageUrl(item.image, 800)} alt={item.name} loading="lazy" />
                   <span><strong>{item.name}</strong><br />₹{item.offerPrice || item.price}</span>
                 </button>
               ))}

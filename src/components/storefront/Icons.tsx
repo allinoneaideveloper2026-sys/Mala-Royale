@@ -16,4 +16,5 @@ export const GemIcon = () => <svg {...base}><path d="M7 4h10l4 5-9 11L3 9l4-5Z" 
 export const CrownIcon = () => <svg {...base}><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5L3 8Z" /></svg>;
 export const ChatIcon = () => <svg {...base}><path d="M4 5h16v11H9l-5 4V5Z" /></svg>;
 export const PinIcon = () => <svg {...base}><path d="M12 21s-6-5.2-6-10a6 6 0 0 1 12 0c0 4.8-6 10-6 10Z" /><circle cx="12" cy="11" r="2.2" /></svg>;
+export const LinkIcon = () => <svg {...base}><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>;
 export const UserIcon = () => <svg {...base}><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>;

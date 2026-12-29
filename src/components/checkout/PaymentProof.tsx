@@ -103,7 +103,7 @@ export function PaymentProofCapture({
         />
       </label>
       {pickError && <p role="alert" style={{ color: '#b00020', margin: 0 }}>{pickError}</p>}
-      {preview && <img src={preview} alt="Payment screenshot preview" style={{ maxHeight: '140px', maxWidth: '100%', borderRadius: '6px', border: '1px solid #ddd' }} />}
+      {preview && <img loading="lazy" src={preview} alt="Payment screenshot preview" style={{ maxHeight: '140px', maxWidth: '100%', borderRadius: '6px', border: '1px solid #ddd' }} />}
       {reading && <span role="status" style={{ color: '#555' }}>Reading your screenshot{progress > 0 ? ` (${Math.round(progress * 100)}%)` : '...'} This can take a few seconds.</span>}
       {file && !reading && (
         <label style={{ display: 'block' }}>

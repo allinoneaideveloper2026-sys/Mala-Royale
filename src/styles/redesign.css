@@ -1,0 +1,107 @@
+/* ============================================================
+   Mala Royale visual refresh (round 3).
+   Loaded after brand.css. Only overrides existing classes; markup is unchanged.
+   To revert: remove the import in src/main.tsx.
+   ============================================================ */
+
+/* ---------- typography ---------- */
+h1, .mr-hero h1 {
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  line-height: 1.08;
+}
+.mr-section-title {
+  position: relative;
+  font-size: clamp(1.5rem, 3.2vw, 2.2rem);
+  font-weight: 600;
+  padding-bottom: 0.55rem;
+}
+.mr-section-title::after {
+  content: "";
+  display: block;
+  width: 56px;
+  height: 2px;
+  margin-top: 0.6rem;
+  background: linear-gradient(90deg, var(--mr-gold), transparent);
+  border-radius: 2px;
+}
+.mr-section-sub {
+  color: #5a6275;
+  max-width: 60ch;
+  line-height: 1.6;
+}
+
+/* ---------- header ---------- */
+.mr-header {
+  background: rgba(250, 245, 233, 0.86);
+  border-bottom: 1px solid rgba(217, 189, 131, 0.35);
+  box-shadow: 0 6px 18px rgba(11, 20, 40, 0.05);
+}
+
+/* ---------- buttons ---------- */
+.mr-btn {
+  letter-spacing: 0.02em;
+  transition: transform 0.25s var(--mr-ease), box-shadow 0.25s var(--mr-ease), background-color 0.25s var(--mr-ease), color 0.25s var(--mr-ease);
+}
+.mr-btn-gold {
+  box-shadow: 0 4px 14px rgba(217, 189, 131, 0.35);
+}
+.mr-btn-gold:hover {
+  box-shadow: 0 8px 22px rgba(217, 189, 131, 0.5);
+}
+
+/* ---------- product cards ---------- */
+.mr-card {
+  border-radius: 18px;
+  border: 1px solid rgba(217, 189, 131, 0.25);
+}
+.mr-card:hover {
+  border-color: rgba(217, 189, 131, 0.7);
+}
+.mr-card-media {
+  overflow: hidden;
+  background: var(--mr-tint);
+}
+.mr-card-media img {
+  transition: transform 0.6s var(--mr-ease);
+}
+.mr-card:hover .mr-card-media img {
+  transform: scale(1.04);
+}
+
+/* ---------- category tiles ---------- */
+.mr-tile:hover .mr-tile-img {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 22px rgba(11, 20, 40, 0.15);
+}
+.mr-tile-img {
+  transition: transform 0.35s var(--mr-ease), box-shadow 0.35s var(--mr-ease);
+}
+.mr-tile-label {
+  color: var(--mr-navy);
+}
+
+/* ---------- product rail ---------- */
+.mr-rail {
+  scrollbar-width: thin;
+  scrollbar-color: var(--mr-gold) transparent;
+}
+
+/* ---------- page transitions ---------- */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.35s;
+  animation-timing-function: var(--mr-ease);
+}
+
+/* ---------- motion preferences ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .mr-card, .mr-card-media img, .mr-tile-img, .mr-btn, .mr-section-title::after {
+    transition: none !important;
+    animation: none !important;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+}

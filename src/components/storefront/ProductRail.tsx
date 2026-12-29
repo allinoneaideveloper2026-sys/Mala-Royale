@@ -1,5 +1,6 @@
 import React from 'react';
 import type { Product } from '../../domain/types';
+import { optimizeImageUrl } from '../AIOfferBanner/imageCache';
 
 /** A horizontal row of products (recently viewed, popular right now). */
 export default function ProductRail({ title, products, onOpen }: { title: string; products: Product[]; onOpen: (id: string) => void }) {
@@ -10,7 +11,7 @@ export default function ProductRail({ title, products, onOpen }: { title: string
       <div className="mr-rail">
         {products.map(product => (
           <button key={product.id} type="button" onClick={() => onOpen(product.id)}>
-            <img src={product.image} alt={product.name} loading="lazy" />
+            <img src={optimizeImageUrl(product.image, 480)} alt={product.name} loading="lazy" />
             <span><strong>{product.name}</strong><br />₹{product.offerPrice || product.price}</span>
           </button>
         ))}

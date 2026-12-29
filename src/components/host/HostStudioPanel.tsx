@@ -56,7 +56,7 @@ export default function HostStudioPanel({ social, studio, studioEnabled, product
             <button type="button" className="mr-chip" onClick={() => setItems(items.filter((_, i) => i !== index))}>Remove</button>
             <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '0.8rem', alignItems: 'center', flexWrap: 'wrap', fontSize: '0.85rem' }}>
               <ToggleSwitch checked={item.enabled !== false} label={item.enabled === false ? 'Hidden' : 'Showing'} onChange={next => setItems(rows => rows.map(row => (row.id === item.id ? { ...row, enabled: next } : row)))} />
-              {item.image && <img src={item.image} alt="" style={{ width: '44px', height: '56px', objectFit: 'cover', borderRadius: '8px' }} />}
+              {item.image && <img loading="lazy" src={item.image} alt="" style={{ width: '44px', height: '56px', objectFit: 'cover', borderRadius: '8px' }} />}
               <label>Cover picture (optional): <input type="file" accept="image/*" disabled={uploading === item.id} onChange={event => { const file = event.target.files?.[0]; if (!file) return; setUploading(item.id); void uploadCover(file).then(url => setItems(rows => rows.map(row => (row.id === item.id ? { ...row, image: url } : row)))).catch(error => setNote(error instanceof Error ? error.message : 'Upload failed.')).finally(() => setUploading('')); }} /></label>
               {uploading === item.id && <span>Uploading...</span>}
               {item.image && <button type="button" className="mr-chip" onClick={() => setItems(rows => rows.map(row => (row.id === item.id ? { id: row.id, title: row.title, url: row.url, ...(row.enabled === false ? { enabled: false } : {}) } : row)))}>Remove cover</button>}

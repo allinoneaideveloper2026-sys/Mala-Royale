@@ -5,6 +5,7 @@ import { KuchuDesign, Product, ProductStatus } from '../../domain/types';
 import { productCreatedMs } from '../../analytics/orderMetrics';
 import { colorCodeFor, isValidItemCode, itemCodeTaken, PALETTE } from '../../domain/itemCode';
 import { effectiveStatus, STATUS_LABELS, STATUS_COLORS } from '../../app/shared';
+import { optimizeImageUrl } from '../AIOfferBanner/imageCache';
 
 export default function ProductManagerRow({
   product,
@@ -116,7 +117,7 @@ export default function ProductManagerRow({
   return (
     <div style={{ border: '1px solid #eee', borderRadius: '8px', padding: '0.7rem' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', flexWrap: 'wrap' }}>
-        <img src={product.image} alt="" style={{ width: '52px', height: '52px', objectFit: 'cover', borderRadius: '4px', flex: '0 0 52px' }} />
+        <img loading="lazy" src={optimizeImageUrl(product.image, 160)} alt="" style={{ width: '52px', height: '52px', objectFit: 'cover', borderRadius: '4px', flex: '0 0 52px' }} />
         <div style={{ flex: '1 1 160px', minWidth: 0 }}>
           <strong>{product.name}</strong>
           <div style={{ fontSize: '0.85rem', color: '#666' }}>
