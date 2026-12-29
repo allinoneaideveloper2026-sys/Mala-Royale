@@ -106,28 +106,37 @@ h1, .mr-hero h1 {
   }
 }
 
-/* ---------- layout (round 5): fill wide screens, centre phones ---------- */
+/* ---------- layout (round 6): fluid by screen width ---------- */
 
-/* Wide screens: use the space instead of leaving side margins empty */
-@media (min-width: 1100px) {
+/* Laptops, desktops, large screens: everything scales with the window */
+@media (min-width: 901px) {
   .mr-header-row, .mr-nav, .mr-wrap, .mr-section, .mr-shop {
-    max-width: 1440px;
+    max-width: min(1440px, 94vw);
   }
   .mr-shop {
-    grid-template-columns: 260px minmax(0, 1fr);
+    grid-template-columns: clamp(220px, 17vw, 280px) minmax(0, 1fr);
+    gap: clamp(1rem, 2vw, 2rem);
   }
   #mr-catalog {
-    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)) !important;
+    grid-template-columns: repeat(auto-fill, minmax(clamp(200px, 15vw, 270px), 1fr)) !important;
+    gap: clamp(1rem, 2vw, 1.8rem) !important;
   }
+  /* Rails (popular, recently viewed) fill the row and start from the left */
   .mr-rail {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(clamp(140px, 11vw, 190px), 1fr));
+    gap: clamp(0.6rem, 1vw, 1rem);
     overflow: visible;
-    justify-items: stretch;
+    justify-items: start;
+    justify-content: start;
   }
   .mr-rail button {
     flex: none;
     width: 100%;
+  }
+  .mr-row-title,
+  .mr-row-title h2 {
+    text-align: left;
   }
 }
 
