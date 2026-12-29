@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState, Suspense } from 'react';
 import { GoogleAuthProvider, linkWithPopup, onAuthStateChanged, signInAnonymously, signInWithCredential, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { CONFIG } from './config';
-import { LANGUAGES, LANGUAGE_STORAGE_KEY, TrContext, buildStrings, isUiLanguage, makeTr, type UiLanguage } from './lang/ui';
+import { TrContext, buildStrings, makeTr } from './lang/ui';
 import { UserRole, Product, ProductStatus, Enquiry, Feedback, Order, CourierBill, CustomerAddress, ParcelDetails, ParcelParty, SavedDeliveryAddress, HostRecord, AuditEntry, KuchuDesign } from './domain/types';
 import { globalOrderBook } from './domain/OrderBook';
 import { auth, firebaseConfigured } from './firebase';
@@ -86,7 +86,6 @@ import { scrollToCatalog } from './app/catalogScroll';
 
 export default function App() {
   // Navigation & Authentication State
-  const [lang] = useState<UiLanguage>('en'); // English only for now
   const [role, setRole] = useState<UserRole>('CUSTOMER');
   const [userEmail, setUserEmail] = useState('customer@gmail.com');
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
@@ -138,6 +137,7 @@ export default function App() {
   const [colorFilter, setColorFilter] = useState('');
   const [wishOnly, setWishOnly] = useState(false);
   const [viewProductId, setViewProductId] = useState<string | null>(null);
+  const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
   const [devView, setDevView] = useState<'HOME' | 'HOST' | 'PAGES'>('HOME');
   const [sitePages, setSitePages] = useState<SitePages>(DEFAULT_PAGES);
   const [pageView, setPageView] = useState<SitePageKey | null>(null);
@@ -233,17 +233,12 @@ export default function App() {
   const [proofCheck, setProofCheck] = useState<ProofCheck | null>(null);
   const [uploadingProof, setUploadingProof] = useState(false);
 
-  const t = buildStrings(lang);
-  const tr = useMemo(() => makeTr(lang), [lang]);
+  const t = buildStrings();
+  const tr = useMemo(() => makeTr(), []);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
-    } catch {
-      /* the choice then lasts for this visit only */
-    }
-    document.documentElement.lang = lang;
-  }, [lang]);
+    document.documentElement.lang = 'en';
+  }, []);
   const isStaff = role === 'OWNER' || role === 'DEVELOPER';
   // The shop's WhatsApp number is shown only to staff and to customers who have placed an order.
   const hasOrdered = !isStaff && activeOrders.length > 0;
@@ -2957,6 +2952,7 @@ export default function App() {
                     <div>
                       <span style={{ fontSize: '0.75rem', color: 'var(--mr-primary)', fontWeight: 'bold', textTransform: 'uppercase' }}>{tr(product.category)}</span>
                       <h3 style={{ margin: '0.3rem 0', fontSize: '1.1rem' }}>{product.name}</h3>
+                      <div className={`mr-card-more${expandedCards[product.id] ? ' is-open' : ''}`}>
                       {variants.length > 1 && (
                         <div role="group" aria-label={tr('Colours')} style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', margin: '0.3rem 0' }}>
                           {variants.map(variant => {
@@ -2983,7 +2979,9 @@ export default function App() {
                         <button type="button" onClick={() => openEnquiry(product)} style={linkButtonStyle}><span className="mr-glyph" aria-hidden="true"><ChatIcon /></span> {tr('Ask about this')}</button>
                         <button type="button" onClick={() => shareProduct(product)} style={linkButtonStyle}>{tr('↗ Share')}</button>
                       </div>
+                      </div>
                     </div>
+                    <button type="button" className="mr-more-toggle" aria-expanded={!!expandedCards[product.id]} onClick={() => setExpandedCards(current => ({ ...current, [product.id]: !current[product.id] }))}>{expandedCards[product.id] ? tr('View less') : tr('View more')}</button>
                     <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                       <div>
                         {product.offerPrice ? (

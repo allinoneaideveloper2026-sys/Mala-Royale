@@ -1,4 +1,4 @@
-export type Language = 'en' | 'kn';
+export type Language = 'en';
 
 export interface TranslationDictionary {
   appName: string;
@@ -52,29 +52,4 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
     orderStage: 'Order Stage',
     myOrders: 'My Active Orders & Progress',
   },
-  kn: {
-    appName: 'ಮಾಲಾ ರಾಯಲ್',
-    tagline: 'ಉತ್ತಮ ಸೀರೆಗಳು ಮತ್ತು ಕಸ್ಟಮ್ ಕುಚ್ಚು ಶೈಲಿಗಳು',
-    roleDeveloper: 'ಡೆವಲಪರ್ ವೀಕ್ಷಣೆ',
-    roleHost: 'ಆತಿಥೇಯ / ಮಾಲೀಕರ ವೀಕ್ಷಣೆ',
-    roleCustomer: 'ಗ್ರಾಹಕರ ವೀಕ್ಷಣೆ',
-    courierNoticeTitle: 'ಪ್ರಮುಖ ಕೊರಿಯರ್ ಶುಲ್ಕ ಸೂಚನೆ',
-    courierNoticeBody: 'ವಸ್ತುವಿನ ಬೆಲೆ ಮತ್ತು ಕೊರಿಯರ್ ಶುಲ್ಕ ಪ್ರತ್ಯೇಕವಾಗಿರುತ್ತವೆ. ಪ್ಯಾಕಿಂಗ್ ನಂತರ ತೂಕ ಮತ್ತು ದೂರದ ಆಧಾರದ ಮೇಲೆ ಕೊರಿಯರ್ ಶುಲ್ಕವನ್ನು ನಿರ್ಧರಿಸಲಾಗುತ್ತದೆ.',
-    acceptCourierNotice: 'ನಾನು ಕೊರಿಯರ್ ನೀತಿಯನ್ನು ಒಪ್ಪಿಕೊಳ್ಳುತ್ತೇನೆ',
-    step1Address: '೧. ವಿಳಾಸ',
-    step2Payment: '೨. ಪಾವತಿ',
-    step3Confirm: '೩. ದೃಢೀಕರಣ ಮತ್ತು ಟ್ರ್ಯಾಕಿಂಗ್',
-    enterUtr: 'UTR ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ',
-    placeOrder: 'ಆರ್ಡರ್ ಮಾಡಿ',
-    verifyPayment: 'ಪಾವತಿಯನ್ನು ಪರಿಶೀಲಿಸಿ',
-    markDispatched: 'ರವಾನೆಗೆ ಸಲ್ಲಿಸಿ',
-    shareApp: 'ಅಪ್ಲಿಕೇಶನ್ ಹಂಚಿಕೊಳ್ಳಿ',
-    reportIssue: 'ಸಮಸ್ಯೆಯನ್ನು ವರದಿ ಮಾಡಿ',
-    addHostHeader: 'ಆತಿಥೇಯ ಇಮೇಲ್ ನಿರ್ವಹಣೆ',
-    publishProduct: 'ಉತ್ಪನ್ನವನ್ನು ಪ್ರಕಟಿಸಿ',
-    itemTotal: 'ಒಟ್ಟು ಮೊತ್ತ',
-    courierCharge: 'ಕೊರಿಯರ್ ಶುಲ್ಕ',
-    orderStage: 'ಆರ್ಡರ್ ಹಂತ',
-    myOrders: 'ನನ್ನ ಸಕ್ರಿಯ ಆರ್ಡರ್‌ಗಳು',
-  }
 };
