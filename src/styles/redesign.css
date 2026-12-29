@@ -238,3 +238,33 @@ h1, .mr-hero h1 {
     padding-right: 0;
   }
 }
+
+/* ---------- phones: compact product card with View more (round 14) ----------
+   Details (colours, description, Kuchu, zigzag and fall, stock, Ask and Share) are hidden
+   until View more is tapped. Desktop cards are unchanged. */
+@media (max-width: 900px) {
+  .mr-card-more {
+    display: none;
+  }
+  .mr-card-more.is-open {
+    display: block;
+  }
+  .mr-more-toggle {
+    display: block;
+    width: 100%;
+    margin: 0.6rem 0 0.2rem;
+    padding: 0.45rem;
+    border: 1px solid var(--mr-primary);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--mr-primary);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}
+@media (min-width: 901px) {
+  .mr-more-toggle {
+    display: none;
+  }
+}
