@@ -145,6 +145,7 @@ export default function CustomerProfileModal({
         <div style={{ padding: '1.4rem' }}>
           <h2 style={{ margin: '0 0 0.2rem', color: 'var(--mr-primary)' }}>{tr('My profile')}</h2>
           <hr className="mr-gold-rule" />
+          <p className="mr-note" style={{ marginBottom: '0.8rem' }}>{"This site is in English. To read it in another language, use your browser's Google Translate."}</p>
 
           <div style={{ display: 'grid', gap: '0.7rem' }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.7rem' }}>
