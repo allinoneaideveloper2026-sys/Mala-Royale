@@ -108,6 +108,13 @@ h1, .mr-hero h1 {
 
 /* ---------- layout (round 6): fluid by screen width ---------- */
 
+/* Main content area (was an inline style in App.tsx): fills the screen up to 1600px on large monitors */
+.mr-page {
+  max-width: 1600px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
 /* Laptops, desktops, large screens: everything scales with the window */
 @media (min-width: 901px) {
   .mr-header-row, .mr-nav, .mr-wrap, .mr-section, .mr-shop {
