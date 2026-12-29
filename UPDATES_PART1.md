@@ -93,3 +93,11 @@ Still to come: item IDs and colour variants, partial item rejection, Kuchu catal
 - Report a problem is back (footer Quick links).
 - Offer banner no longer runs into the hero banner; Shop by category, Shop by colour, Recently viewed and Featured are more compact.
 - New-order alerts for the host WhatsApp group (dashboard card with one-tap share; optional webhook / Groups API on the server).
+
+## Round 3 and 4: speed, icons, visual refresh, code structure
+- Speed: unused font request removed, hero image preloaded, 20 below-the-fold images lazy-loaded.
+- Product photos are resized through Cloudinary: cards 480px, quick view 800px, gallery 1000px, thumbnails 160px.
+- Shopper-facing emoji replaced with SVG icons. The saree boutique tile uses a saree icon. "Ask about this" no longer contains an emoji (all four translations updated).
+- Visual refresh in `src/styles/redesign.css`: stronger headings, gold section accents, refined header and buttons, product-card hover, reduced-motion support.
+- Code structure: `App.tsx` split into `src/app/orderSummary.ts`, `src/app/lazyPanels.tsx`, `src/app/hostConsent.ts` and `src/app/catalogScroll.ts`. No checkout, payment, order or Worker logic changed.
+- Full change list, checks and remaining steps: `ROUND3_CHANGES.md`.
