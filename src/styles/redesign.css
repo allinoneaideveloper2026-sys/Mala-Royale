@@ -269,6 +269,22 @@ h1, .mr-hero h1 {
   }
 }
 
+/* ---------- phone filter bar stays in one row (round 17) ---------- */
+@media (max-width: 900px) {
+  .mr-filterbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 0.5rem;
+    scrollbar-width: none;
+  }
+  .mr-filterbar > * {
+    flex: 0 0 auto;
+  }
+  .mr-filter-right {
+    margin-left: 0;
+  }
+}
+
 /* ---------- catalogue browsing and host orders (round 16) ---------- */
 
 /* Product counts on the category chips (phones) */

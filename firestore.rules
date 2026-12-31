@@ -161,6 +161,45 @@ service cloud.firestore {
     }
 
     // Customer enquiries from the website chat form. Only staff can read or manage them.
+    // Customer reviews: customers submit, the host approves before anything is shown.
+    match /reviews/{reviewId} {
+      allow read: if resource.data.status == 'APPROVED' || isStaff() || (hasSession() && resource.data.userId == request.auth.uid);
+      allow create: if hasSession()
+        && request.resource.data.keys().hasOnly(['productId', 'userId', 'name', 'rating', 'text', 'status', 'createdAt'])
+        && request.resource.data.keys().hasAll(['productId', 'userId', 'name', 'rating', 'text', 'status', 'createdAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'PENDING'
+        && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.text is string && request.resource.data.text.size() <= 600;
+      allow update, delete: if isStaff();
+    }
+
+    // Product questions: customers ask, the host answers and publishes.
+    match /questions/{questionId} {
+      allow read: if resource.data.status == 'PUBLISHED' || isStaff() || (hasSession() && resource.data.userId == request.auth.uid);
+      allow create: if hasSession()
+        && request.resource.data.keys().hasOnly(['productId', 'userId', 'name', 'question', 'status', 'createdAt'])
+        && request.resource.data.keys().hasAll(['productId', 'userId', 'name', 'question', 'status', 'createdAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'PENDING'
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.question is string && request.resource.data.question.size() <= 400;
+      allow update, delete: if isStaff();
+    }
+
+    // Back-in-stock requests: customers ask, only the host reads them.
+    match /stockAlerts/{alertId} {
+      allow read, update, delete: if isStaff();
+      allow create: if hasSession()
+        && request.resource.data.keys().hasOnly(['productId', 'productName', 'userId', 'name', 'phone', 'createdAt', 'notified'])
+        && request.resource.data.keys().hasAll(['productId', 'productName', 'userId', 'name', 'phone', 'createdAt', 'notified'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.notified == false
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.phone is string && request.resource.data.phone.size() <= 20;
+    }
+
     match /enquiries/{enquiryId} {
       allow create: if hasSession()
         && request.resource.data.keys().hasOnly(['userId', 'name', 'phone', 'message', 'productId', 'productName', 'kind', 'orderId', 'issueType', 'status', 'createdAt'])

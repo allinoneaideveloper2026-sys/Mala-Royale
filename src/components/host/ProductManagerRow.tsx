@@ -12,6 +12,7 @@ export default function ProductManagerRow({
   categories,
   allProducts = [],
   kuchuList = [],
+  otherProducts = [],
   onSave,
   onDelete,
 }: {
@@ -20,7 +21,8 @@ export default function ProductManagerRow({
   /** Used to stop two products sharing one item ID. */
   allProducts?: Product[];
   kuchuList?: KuchuDesign[];
-  onSave: (productId: string, changes: { details?: string; reelUrl?: string; reelEnabled?: boolean; name: string; category: string; price: number; offerPrice?: number; quantity: number; status: ProductStatus; itemCode?: string; color?: string; colorCode?: string; size?: string; categoryCode?: string; patternCode?: string; compatibleKuchuIds?: string[] }) => Promise<void>;
+  otherProducts?: Array<{ id: string; name: string; price: number }>;
+  onSave: (productId: string, changes: { details?: string; reelUrl?: string; reelEnabled?: boolean; frequentlyBoughtIds?: string[]; name: string; category: string; price: number; offerPrice?: number; quantity: number; status: ProductStatus; itemCode?: string; color?: string; colorCode?: string; size?: string; categoryCode?: string; patternCode?: string; compatibleKuchuIds?: string[] }) => Promise<void>;
   onDelete: (product: Product) => Promise<void>;
 }) {
   const [editing, setEditing] = useState(false);
@@ -36,6 +38,7 @@ export default function ProductManagerRow({
   const [categoryCode, setCategoryCode] = useState(product.categoryCode || '');
   const [patternCode, setPatternCode] = useState(product.patternCode || '');
   const [kuchuIds, setKuchuIds] = useState<string[]>(product.compatibleKuchuIds || []);
+  const [boughtIds, setBoughtIds] = useState<string[]>(product.frequentlyBoughtIds || []);
   const [details, setDetails] = useState(product.details || '');
   const [reelUrl, setReelUrl] = useState(product.reelUrl || '');
   const [reelOn, setReelOn] = useState(product.reelEnabled !== false);
@@ -56,6 +59,7 @@ export default function ProductManagerRow({
     setCategoryCode(product.categoryCode || '');
     setPatternCode(product.patternCode || '');
     setKuchuIds(product.compatibleKuchuIds || []);
+    setBoughtIds(product.frequentlyBoughtIds || []);
     setError('');
     setEditing(true);
   };
@@ -93,7 +97,7 @@ export default function ProductManagerRow({
     setBusy(true);
     setError('');
     try {
-      await onSave(product.id, { name: name.trim(), category, price: nextPrice, offerPrice: nextOffer, quantity: nextQuantity, status, ...(nextCode ? { itemCode: nextCode } : {}), color: color.trim(), colorCode: color.trim() ? colorCodeFor(color) : '', size: size.trim(), categoryCode: categoryCode.trim().toUpperCase(), patternCode: patternCode.trim().toUpperCase(), compatibleKuchuIds: kuchuIds, details: details.trim(), reelUrl: reelUrl.trim(), reelEnabled: reelOn });
+      await onSave(product.id, { name: name.trim(), category, price: nextPrice, offerPrice: nextOffer, quantity: nextQuantity, status, ...(nextCode ? { itemCode: nextCode } : {}), color: color.trim(), colorCode: color.trim() ? colorCodeFor(color) : '', size: size.trim(), categoryCode: categoryCode.trim().toUpperCase(), patternCode: patternCode.trim().toUpperCase(), compatibleKuchuIds: kuchuIds, frequentlyBoughtIds: boughtIds, details: details.trim(), reelUrl: reelUrl.trim(), reelEnabled: reelOn });
       setEditing(false);
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'Could not save the changes.');
@@ -165,6 +169,20 @@ export default function ProductManagerRow({
             <option value="COMING_SOON">Coming soon</option>
             <option value="OUT_OF_STOCK">Out of stock (pause sales)</option>
           </select>
+          <div style={{ gridColumn: '1 / -1', display: 'grid', gap: '0.4rem', fontSize: '0.85rem' }}>
+            <strong>Frequently bought together</strong>
+            <span>Pick up to 3 sarees that customers often buy with this one. They show on the product page.</span>
+            {otherProducts.length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+                {otherProducts.map(item => (
+                  <label key={item.id} style={{ display: 'inline-flex', gap: '0.3rem', alignItems: 'center', cursor: 'pointer' }}>
+                    <input type="checkbox" checked={boughtIds.includes(item.id)} disabled={!boughtIds.includes(item.id) && boughtIds.length >= 3} onChange={event => setBoughtIds(event.target.checked ? [...boughtIds, item.id] : boughtIds.filter(id => id !== item.id))} />
+                    {item.name} <code>₹{item.price}</code>
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
           <div style={{ gridColumn: '1 / -1', display: 'grid', gap: '0.4rem', fontSize: '0.85rem' }}>
             <span>Items with the same category code and pattern code are grouped as colours of one design.</span>
             {kuchuList.length > 0 && (

@@ -1,5 +1,6 @@
 import { colorLabel } from '../../domain/itemCode';
 import React, { useEffect, useRef, useState } from 'react';
+import ProductSocial from './ProductSocial';
 import type { KuchuDesign, PincodeCheck, Product } from '../../domain/types';
 import type { CourierDecision } from '../../domain/shipping';
 import { PALETTE } from '../../domain/itemCode';
@@ -15,6 +16,7 @@ export default function ProductQuickView({
   product,
   variants,
   related,
+  frequentlyBought = [],
   kuchuList,
   kuchuId,
   wished,
@@ -39,6 +41,7 @@ export default function ProductQuickView({
   product: Product;
   variants: Product[];
   related: Product[];
+  frequentlyBought?: Product[];
   kuchuList: KuchuDesign[];
   kuchuId: string;
   wished: boolean;
@@ -164,6 +167,16 @@ export default function ProductQuickView({
           </div>
         </div>
 
+        {frequentlyBought.length > 0 && (
+          <div style={{ padding: '0 1.2rem 1.2rem' }}>
+            <h3 style={{ margin: '0 0 0.4rem', color: 'var(--mr-primary)' }}>{tr('Frequently bought together')}</h3>
+            <p style={{ margin: '0 0 0.6rem', fontSize: '0.85rem', color: '#555' }}>{tr('Customers often buy these together.')}</p>
+            <ul style={{ margin: 0, paddingLeft: '1.1rem', display: 'grid', gap: '0.3rem' }}>
+              {frequentlyBought.map(item => <li key={item.id}>{item.name}: ₹{item.offerPrice || item.price}</li>)}
+            </ul>
+          </div>
+        )}
+
         {related.length > 0 && (
           <div style={{ padding: '0 1.2rem 1.2rem' }}>
             <h3 style={{ margin: '0 0 0.6rem', color: 'var(--mr-primary)' }}>{tr('More like this')}</h3>
@@ -177,6 +190,8 @@ export default function ProductQuickView({
             </div>
           </div>
         )}
+
+        <ProductSocial productId={product.id} productName={product.name} purchasable={purchasable} />
 
         <div className="mr-sticky-bar">
           <strong style={{ flex: 1 }}>₹{price}</strong>

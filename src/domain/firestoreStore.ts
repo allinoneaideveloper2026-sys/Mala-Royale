@@ -18,6 +18,8 @@ import {
   writeBatch,
   type DocumentReference,
   type Firestore,
+  addDoc,
+  type Query,
 } from 'firebase/firestore';
 import { CONFIG } from '../config';
 import { loadWithCache, writeCache } from './cache';
@@ -155,7 +157,7 @@ export async function publishKuchu(kuchu: KuchuDesign): Promise<void> {
   });
 }
 
-export async function updateKuchu(id: string, changes: { details?: string; reelUrl?: string; reelEnabled?: boolean; name: string; price: number; active: boolean }): Promise<void> {
+export async function updateKuchu(id: string, changes: { details?: string; reelUrl?: string; reelEnabled?: boolean; frequentlyBoughtIds?: string[]; name: string; price: number; active: boolean }): Promise<void> {
   const db = requireFirestore();
   await updateDoc(doc(db, 'kuchu', id), { name: changes.name, price: changes.price, active: changes.active });
 }
@@ -184,7 +186,7 @@ export async function publishProduct(product: Product): Promise<void> {
 
 export async function updateProduct(
   productId: string,
-  changes: { details?: string; reelUrl?: string; reelEnabled?: boolean; name: string; category: string; price: number; offerPrice?: number; quantity: number; status: ProductStatus; itemCode?: string; color?: string; colorCode?: string; size?: string; categoryCode?: string; patternCode?: string; compatibleKuchuIds?: string[] },
+  changes: { details?: string; reelUrl?: string; reelEnabled?: boolean; frequentlyBoughtIds?: string[]; name: string; category: string; price: number; offerPrice?: number; quantity: number; status: ProductStatus; itemCode?: string; color?: string; colorCode?: string; size?: string; categoryCode?: string; patternCode?: string; compatibleKuchuIds?: string[] },
 ): Promise<void> {
   const db = requireFirestore();
   const designKey = designKeyFor(changes.categoryCode || '', changes.patternCode || '');
@@ -198,6 +200,7 @@ export async function updateProduct(
     ...(changes.reelUrl !== undefined ? { reelUrl: cleanLink('video', changes.reelUrl) || deleteField() } : {}),
     ...(changes.details !== undefined ? { details: changes.details ? changes.details : deleteField() } : {}),
     ...(changes.compatibleKuchuIds !== undefined ? { compatibleKuchuIds: changes.compatibleKuchuIds } : {}),
+    ...(changes.frequentlyBoughtIds !== undefined ? { frequentlyBoughtIds: changes.frequentlyBoughtIds.slice(0, 3) } : {}),
     ...(changes.itemCode ? { itemCode: changes.itemCode } : {}),
     ...(changes.color !== undefined ? { color: changes.color, colorCode: changes.colorCode || '' } : {}),
     ...(changes.size !== undefined ? { size: changes.size } : {}),
@@ -1370,4 +1373,52 @@ export async function saveOrderShipment(orderId: string, partner: string, tracki
     deliveryEstimate: estimate ?? null,
     updatedAt: now,
   });
+}
+
+
+// ---------- Reviews, product questions and back-in-stock requests ----------
+export interface ProductReview { id: string; productId: string; name: string; rating: number; text: string; status: 'PENDING' | 'APPROVED'; createdAt: string }
+export interface ProductQuestion { id: string; productId: string; name: string; question: string; answer?: string; status: 'PENDING' | 'PUBLISHED'; createdAt: string; answeredAt?: string }
+export interface StockRequest { id: string; productId: string; productName: string; name: string; phone: string; createdAt: string; notified: boolean }
+
+function listenTo<T>(q: Query, onChange: (items: T[]) => void, onError: (error: Error) => void) {
+  return onSnapshot(q, snapshot => onChange(snapshot.docs.map(item => ({ id: item.id, ...(item.data() as object) } as T))), error => onError(error));
+}
+
+export function subscribeApprovedReviews(productId: string, onChange: (items: ProductReview[]) => void, onError: (error: Error) => void) {
+  return listenTo<ProductReview>(query(collection(requireFirestore(), 'reviews'), where('productId', '==', productId), where('status', '==', 'APPROVED')), onChange, onError);
+}
+export function subscribePendingReviews(onChange: (items: ProductReview[]) => void, onError: (error: Error) => void) {
+  return listenTo<ProductReview>(query(collection(requireFirestore(), 'reviews'), where('status', '==', 'PENDING')), onChange, onError);
+}
+export function subscribePublishedQuestions(productId: string, onChange: (items: ProductQuestion[]) => void, onError: (error: Error) => void) {
+  return listenTo<ProductQuestion>(query(collection(requireFirestore(), 'questions'), where('productId', '==', productId), where('status', '==', 'PUBLISHED')), onChange, onError);
+}
+export function subscribePendingQuestions(onChange: (items: ProductQuestion[]) => void, onError: (error: Error) => void) {
+  return listenTo<ProductQuestion>(query(collection(requireFirestore(), 'questions'), where('status', '==', 'PENDING')), onChange, onError);
+}
+export function subscribeOpenStockRequests(onChange: (items: StockRequest[]) => void, onError: (error: Error) => void) {
+  return listenTo<StockRequest>(query(collection(requireFirestore(), 'stockAlerts'), where('notified', '==', false)), onChange, onError);
+}
+
+export async function submitReview(input: { productId: string; userId: string; name: string; rating: number; text: string }): Promise<void> {
+  await addDoc(collection(requireFirestore(), 'reviews'), { ...input, status: 'PENDING', createdAt: new Date().toISOString() });
+}
+export async function approveReview(reviewId: string): Promise<void> {
+  await updateDoc(doc(requireFirestore(), 'reviews', reviewId), { status: 'APPROVED' });
+}
+export async function deleteReview(reviewId: string): Promise<void> {
+  await deleteDoc(doc(requireFirestore(), 'reviews', reviewId));
+}
+export async function submitQuestion(input: { productId: string; userId: string; name: string; question: string }): Promise<void> {
+  await addDoc(collection(requireFirestore(), 'questions'), { ...input, status: 'PENDING', createdAt: new Date().toISOString() });
+}
+export async function answerQuestion(questionId: string, answer: string): Promise<void> {
+  await updateDoc(doc(requireFirestore(), 'questions', questionId), { answer: answer.slice(0, 600), status: 'PUBLISHED', answeredAt: new Date().toISOString() });
+}
+export async function submitStockAlert(input: { productId: string; productName: string; userId: string; name: string; phone: string }): Promise<void> {
+  await addDoc(collection(requireFirestore(), 'stockAlerts'), { ...input, createdAt: new Date().toISOString(), notified: false });
+}
+export async function markStockRequestNotified(requestId: string): Promise<void> {
+  await updateDoc(doc(requireFirestore(), 'stockAlerts', requestId), { notified: true });
 }

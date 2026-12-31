@@ -54,6 +54,7 @@ import HostStudioPanel from './components/host/HostStudioPanel';
 import { cleanLink, reelIsOn, youtubeThumb, EMPTY_SOCIAL, type SocialLinks, type StudioItem } from './domain/social';
 import { ShipmentForm, ShipmentInfo, TrackButton } from './components/orders/ShipmentTrack';
 import type { DeliveryEstimate } from './domain/deliveryEstimate';
+import ModerationPanel from './components/host/ModerationPanel';
 import ToggleSwitch from './components/host/ToggleSwitch';
 import { saveOrderShipment, setProductReelEnabled, subscribeSocial, saveSocial, subscribeStudio, saveStudio, setCloudCourierSkipped, undoCloudDeliveryConfirmation, undoCloudItemPaymentVerification, reopenCloudOrder, saveShippingConfig, subscribeShippingConfig, holdCloudOrder, releaseCloudOrderHold, saveUpiSettings, uploadPaymentProof, cacheProducts, refreshProductsFresh, fetchCheckoutQrFresh, resetAiMemory, submitRefundDetails, attachCloudCourierBill, checkDeliveryPincode, createCloudOrder, confirmCloudOrderDelivery, deleteCloudDeliveryAddress, deleteEnquiry, deleteFeedback, deleteProduct, isAuthorizedHost, isConfiguredDeveloper, isConfiguredOwner, markCloudOrderNotAccepted, markCloudOrderDelivered, publishProduct, saveCloudDeliveryAddress, saveAiMemory, saveCategories, saveCloudParcelDetails, saveContactSettings, saveOrderMessage, setEnquiryStatus, setFeedbackStatus, subscribeAiMemory, subscribeCategories, subscribeContactSettings, subscribeFeedback, subscribeCheckoutQr, subscribeEnquiries, subscribeSavedAddresses, subscribeOrders, subscribeProducts, submitCloudOrderForDispatch, submitCloudCourierPayment, submitEnquiry, submitFeedback, updateOrderDelivery, updateProduct, uploadCheckoutQr, uploadProductMedia, verifyCloudPayment } from './domain/firestoreStore';
 import { INITIAL_CATALOG, LOGO_URL, DEFAULT_CATEGORIES, NEW_CATEGORY_VALUE, unitPrice, effectiveStatus, isPurchasable, maxOrderable, linkButtonStyle, STATUS_LABELS, STATUS_COLORS, mediaButtonStyle, whatsAppLink, type HostOrderTab, type HostTab, type SortKey, type CartLine } from './app/shared';
@@ -938,7 +939,7 @@ export default function App() {
   // Host Action: Edit or remove a published product
   const handleUpdateProduct = async (
     productId: string,
-    changes: { details?: string; reelUrl?: string; reelEnabled?: boolean; name: string; category: string; price: number; offerPrice?: number; quantity: number; status: ProductStatus; itemCode?: string; color?: string; colorCode?: string; size?: string; categoryCode?: string; patternCode?: string; compatibleKuchuIds?: string[] },
+    changes: { details?: string; reelUrl?: string; reelEnabled?: boolean; frequentlyBoughtIds?: string[]; name: string; category: string; price: number; offerPrice?: number; quantity: number; status: ProductStatus; itemCode?: string; color?: string; colorCode?: string; size?: string; categoryCode?: string; patternCode?: string; compatibleKuchuIds?: string[] },
   ) => {
     try {
       if (firebaseConfigured) {
@@ -1232,7 +1233,7 @@ export default function App() {
     }
   };
 
-  const handleUpdateKuchu = async (id: string, changes: { details?: string; reelUrl?: string; reelEnabled?: boolean; name: string; price: number; active: boolean }) => {
+  const handleUpdateKuchu = async (id: string, changes: { details?: string; reelUrl?: string; reelEnabled?: boolean; frequentlyBoughtIds?: string[]; name: string; price: number; active: boolean }) => {
     if (firebaseConfigured) {
       await withTimeout(updateKuchu(id, changes), 30000, 'Saving is taking too long. Check your internet connection and try again.');
       audit('KUCHU_UPDATED', 'kuchu', id, `Kuchu ${changes.name}: ₹${changes.price}, ${changes.active ? 'visible' : 'hidden'}`);
@@ -2443,6 +2444,7 @@ export default function App() {
                 ['QR', 'Payment QR'],
                 ['ENQUIRIES', `Enquiries${newEnquiryCount ? ` (${newEnquiryCount} new)` : ''}`],
                 ['FEEDBACK', `Feedback${newFeedbackCount ? ` (${newFeedbackCount} new)` : ''}`],
+                ['MODERATION', 'Reviews & questions'],
                 ['INSIGHTS', 'AI insights'],
                 ['STUDIO', 'Social & Studio'],
               ] as const).map(([tab, label]) => (
@@ -2714,6 +2716,7 @@ export default function App() {
                       key={`${product.id}-${product.name}-${product.price}-${product.offerPrice ?? ''}-${product.status ?? ''}`}
                       product={product}
                       categories={categoryOptions}
+                      otherProducts={products.filter(item => item.id !== product.id)}
                       allProducts={products}
                       kuchuList={kuchuList}
                       onSave={handleUpdateProduct}
@@ -2863,6 +2866,7 @@ export default function App() {
             )}
             </>)}
 
+            {hostTab === 'MODERATION' && <ModerationPanel productNames={Object.fromEntries(products.map(item => [item.id, item.name]))} />}
             {hostTab === 'STUDIO' && <HostStudioPanel key={JSON.stringify(social) + JSON.stringify(studio) + studioEnabled} social={social} studio={studio} studioEnabled={studioEnabled} productReels={products.filter(product => product.reelUrl).map(product => ({ id: product.id, name: product.name, code: product.itemCode || product.id, url: product.reelUrl as string, enabled: product.reelEnabled !== false }))} onToggleProductReel={setProductReelEnabled} onSaveSocial={saveSocial} onSaveStudio={saveStudio} uploadCover={async file => (await uploadProductMedia([file]))[0].url} />}
 
             {hostTab === 'LEDGER' && (
@@ -3449,6 +3453,7 @@ export default function App() {
           reelUrl={studioEnabled && reelIsOn(viewProduct) ? viewProduct.reelUrl : undefined}
           variants={viewVariants}
           related={viewRelated}
+          frequentlyBought={products.filter(item => (viewProduct?.frequentlyBoughtIds || []).includes(item.id))}
           kuchuList={kuchuList}
           kuchuId={kuchuChoice[choiceKey(viewProduct)] || ''}
           fallId={fallChoice[choiceKey(viewProduct)] || ''}
