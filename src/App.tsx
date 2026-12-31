@@ -53,6 +53,7 @@ import { StudioSection, SocialSection } from './components/storefront/StudioAndS
 import HostStudioPanel from './components/host/HostStudioPanel';
 import { cleanLink, reelIsOn, youtubeThumb, EMPTY_SOCIAL, type SocialLinks, type StudioItem } from './domain/social';
 import { ShipmentForm, ShipmentInfo, TrackButton } from './components/orders/ShipmentTrack';
+import type { DeliveryEstimate } from './domain/deliveryEstimate';
 import ToggleSwitch from './components/host/ToggleSwitch';
 import { saveOrderShipment, setProductReelEnabled, subscribeSocial, saveSocial, subscribeStudio, saveStudio, setCloudCourierSkipped, undoCloudDeliveryConfirmation, undoCloudItemPaymentVerification, reopenCloudOrder, saveShippingConfig, subscribeShippingConfig, holdCloudOrder, releaseCloudOrderHold, saveUpiSettings, uploadPaymentProof, cacheProducts, refreshProductsFresh, fetchCheckoutQrFresh, resetAiMemory, submitRefundDetails, attachCloudCourierBill, checkDeliveryPincode, createCloudOrder, confirmCloudOrderDelivery, deleteCloudDeliveryAddress, deleteEnquiry, deleteFeedback, deleteProduct, isAuthorizedHost, isConfiguredDeveloper, isConfiguredOwner, markCloudOrderNotAccepted, markCloudOrderDelivered, publishProduct, saveCloudDeliveryAddress, saveAiMemory, saveCategories, saveCloudParcelDetails, saveContactSettings, saveOrderMessage, setEnquiryStatus, setFeedbackStatus, subscribeAiMemory, subscribeCategories, subscribeContactSettings, subscribeFeedback, subscribeCheckoutQr, subscribeEnquiries, subscribeSavedAddresses, subscribeOrders, subscribeProducts, submitCloudOrderForDispatch, submitCloudCourierPayment, submitEnquiry, submitFeedback, updateOrderDelivery, updateProduct, uploadCheckoutQr, uploadProductMedia, verifyCloudPayment } from './domain/firestoreStore';
 import { INITIAL_CATALOG, LOGO_URL, DEFAULT_CATEGORIES, NEW_CATEGORY_VALUE, unitPrice, effectiveStatus, isPurchasable, maxOrderable, linkButtonStyle, STATUS_LABELS, STATUS_COLORS, mediaButtonStyle, whatsAppLink, type HostOrderTab, type HostTab, type SortKey, type CartLine } from './app/shared';
@@ -136,6 +137,8 @@ export default function App() {
   const [searchText, setSearchText] = useState('');
   const [colorFilter, setColorFilter] = useState('');
   const [wishOnly, setWishOnly] = useState(false);
+  const hasActiveFilters = categoryFilter !== 'All' || onlyInStock || Boolean(priceBand) || onlyOffers || Boolean(colorFilter) || wishOnly;
+  const clearFilters = () => { setCategoryFilter('All'); setOnlyInStock(false); setPriceBand(''); setOnlyOffers(false); setColorFilter(''); setWishOnly(false); };
   const [viewProductId, setViewProductId] = useState<string | null>(null);
   const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
   const [devView, setDevView] = useState<'HOME' | 'HOST' | 'PAGES'>('HOME');
@@ -1875,9 +1878,9 @@ export default function App() {
     } catch (error) { setSyncError(error instanceof Error ? error.message : 'Could not undo.'); }
   };
 
-  const handleSaveShipment = async (orderId: string, partner: string, trackingId: string) => {
+  const handleSaveShipment = async (orderId: string, partner: string, trackingId: string, estimate?: DeliveryEstimate) => {
     if (!firebaseConfigured) throw new Error('This is available only with the live database.');
-    await saveOrderShipment(orderId, partner, trackingId);
+    await saveOrderShipment(orderId, partner, trackingId, estimate, activeOrders.find(item => item.orderId === orderId)?.shipment?.handedOverAt);
     audit('SHIPMENT_SAVED', 'order', orderId, `${partner} ${trackingId}`.trim());
   };
 
@@ -2741,7 +2744,9 @@ export default function App() {
               <p style={{ color: '#666', fontStyle: 'italic' }}>
                 {hostOrderTab === 'ACTIVE' && firebaseConfigured ? 'Incoming orders will appear here as customers submit them.' : 'No orders in this section.'}
               </p>
-            ) : hostVisibleOrders.map(ord => {
+            ) : (
+              <div className="mr-order-grid">
+              {hostVisibleOrders.map(ord => {
               const canDispatch = Boolean(ord.deliveryConfirmed && ord.itemPayment?.verified) && (!ord.courierBill || Boolean(ord.courierPayment?.verified));
               const open = Boolean(expandedOrders[ord.orderId]);
               return (
@@ -2854,6 +2859,8 @@ export default function App() {
                 </article>
               );
             })}
+              </div>
+            )}
             </>)}
 
             {hostTab === 'STUDIO' && <HostStudioPanel key={JSON.stringify(social) + JSON.stringify(studio) + studioEnabled} social={social} studio={studio} studioEnabled={studioEnabled} productReels={products.filter(product => product.reelUrl).map(product => ({ id: product.id, name: product.name, code: product.itemCode || product.id, url: product.reelUrl as string, enabled: product.reelEnabled !== false }))} onToggleProductReel={setProductReelEnabled} onSaveSocial={saveSocial} onSaveStudio={saveStudio} uploadCover={async file => (await uploadProductMedia([file]))[0].url} />}
@@ -2891,13 +2898,14 @@ export default function App() {
               <div className="mr-main">
                 <div className="mr-catchips" role="tablist" aria-label={tr('Categories')}>
                   <button type="button" className="mr-chip" aria-pressed={categoryFilter === 'All' && !kuchuOnly} onClick={() => { setCategoryFilter('All'); setKuchuOnly(false); }}>{tr('All')}</button>
-                  {categoryTiles.map(tile => <button key={tile.name} type="button" className="mr-chip" aria-pressed={categoryFilter === tile.name} onClick={() => setCategoryFilter(categoryFilter === tile.name ? 'All' : tile.name)}>{tr(tile.name)}</button>)}
+                  {categoryTiles.map(tile => <button key={tile.name} type="button" className="mr-chip" aria-pressed={categoryFilter === tile.name} onClick={() => setCategoryFilter(categoryFilter === tile.name ? 'All' : tile.name)}>{tr(tile.name)} <span className="mr-chip-count">{tile.count}</span></button>)}
                   {kuchuCount > 0 && <button type="button" className="mr-chip" aria-pressed={kuchuOnly} onClick={() => { if (kuchuOnly) setKuchuOnly(false); else showKuchuSarees(); }}>{tr('Kuchu available')}</button>}
                   {fallCount > 0 && <button type="button" className="mr-chip" aria-pressed={fallOnly} onClick={() => setFallOnly(value => !value)}>{tr('Zigzag (pico) and fall available')}</button>}
                 </div>
             {/* Sticky filter bar */}
             {products.length > 0 && <div className="mr-filterbar" role="region" aria-label={tr('Filters')}>
               <button type="button" className="mr-chip mr-filters-open" onClick={() => setFiltersOpen(true)}>☰ {tr('Filters')}</button>
+              {hasActiveFilters && <button type="button" className="mr-chip" onClick={clearFilters}>{tr('Clear all')}</button>}
               <button type="button" className="mr-chip" aria-pressed={onlyInStock} onClick={() => withViewTransition(() => setOnlyInStock(current => !current))}>{tr('In stock only')}</button>
               <button type="button" className="mr-chip" aria-pressed={onlyOffers} onClick={() => withViewTransition(() => setOnlyOffers(current => !current))}>{tr('On offer')}</button>
               <button type="button" className="mr-chip" aria-pressed={wishOnly} onClick={() => withViewTransition(() => setWishOnly(current => !current))}>♥ {tr('Saved')} ({wishlist.ids.length})</button>
@@ -2934,6 +2942,7 @@ export default function App() {
             {!productsReady && products.length === 0 && <ProductSkeletons />}
             {/* Catalog Grid */}
             <div id="mr-catalog" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.8rem', scrollMarginTop: '100px' }}>
+              {firebaseLoading && products.length === 0 && Array.from({ length: 6 }, (_, index) => <div key={index} className="mr-skeleton" aria-hidden="true" style={{ height: 320 }} />)}
               {groupedProducts.map(({ key: groupKey, variants, product }) => (
                 <div key={groupKey} className="mr-card" id={`product-${product.id}`} style={{ backgroundColor: '#fff', borderRadius: '14px', overflow: 'hidden', boxShadow: highlightedProductId === product.id ? '0 0 0 3px var(--mr-gold), 0 12px 30px rgba(16,29,56,0.35)' : '0 4px 12px rgba(0,0,0,0.08)', transition: 'box-shadow 0.4s ease', display: 'flex', flexDirection: 'column' }}>
                   <ProductGallery
