@@ -1376,9 +1376,8 @@ export async function saveOrderShipment(orderId: string, partner: string, tracki
 }
 
 
-// ---------- Reviews, product questions and back-in-stock requests ----------
+// ---------- Reviews and back-in-stock requests ----------
 export interface ProductReview { id: string; productId: string; name: string; rating: number; text: string; status: 'PENDING' | 'APPROVED'; createdAt: string }
-export interface ProductQuestion { id: string; productId: string; name: string; question: string; answer?: string; status: 'PENDING' | 'PUBLISHED'; createdAt: string; answeredAt?: string }
 export interface StockRequest { id: string; productId: string; productName: string; name: string; phone: string; createdAt: string; notified: boolean }
 
 function listenTo<T>(q: Query, onChange: (items: T[]) => void, onError: (error: Error) => void) {
@@ -1390,12 +1389,6 @@ export function subscribeApprovedReviews(productId: string, onChange: (items: Pr
 }
 export function subscribePendingReviews(onChange: (items: ProductReview[]) => void, onError: (error: Error) => void) {
   return listenTo<ProductReview>(query(collection(requireFirestore(), 'reviews'), where('status', '==', 'PENDING')), onChange, onError);
-}
-export function subscribePublishedQuestions(productId: string, onChange: (items: ProductQuestion[]) => void, onError: (error: Error) => void) {
-  return listenTo<ProductQuestion>(query(collection(requireFirestore(), 'questions'), where('productId', '==', productId), where('status', '==', 'PUBLISHED')), onChange, onError);
-}
-export function subscribePendingQuestions(onChange: (items: ProductQuestion[]) => void, onError: (error: Error) => void) {
-  return listenTo<ProductQuestion>(query(collection(requireFirestore(), 'questions'), where('status', '==', 'PENDING')), onChange, onError);
 }
 export function subscribeOpenStockRequests(onChange: (items: StockRequest[]) => void, onError: (error: Error) => void) {
   return listenTo<StockRequest>(query(collection(requireFirestore(), 'stockAlerts'), where('notified', '==', false)), onChange, onError);
@@ -1409,12 +1402,6 @@ export async function approveReview(reviewId: string): Promise<void> {
 }
 export async function deleteReview(reviewId: string): Promise<void> {
   await deleteDoc(doc(requireFirestore(), 'reviews', reviewId));
-}
-export async function submitQuestion(input: { productId: string; userId: string; name: string; question: string }): Promise<void> {
-  await addDoc(collection(requireFirestore(), 'questions'), { ...input, status: 'PENDING', createdAt: new Date().toISOString() });
-}
-export async function answerQuestion(questionId: string, answer: string): Promise<void> {
-  await updateDoc(doc(requireFirestore(), 'questions', questionId), { answer: answer.slice(0, 600), status: 'PUBLISHED', answeredAt: new Date().toISOString() });
 }
 export async function submitStockAlert(input: { productId: string; productName: string; userId: string; name: string; phone: string }): Promise<void> {
   await addDoc(collection(requireFirestore(), 'stockAlerts'), { ...input, createdAt: new Date().toISOString(), notified: false });

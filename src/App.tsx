@@ -2448,7 +2448,7 @@ export default function App() {
                 ['QR', 'Payment QR'],
                 ['ENQUIRIES', `Enquiries${newEnquiryCount ? ` (${newEnquiryCount} new)` : ''}`],
                 ['FEEDBACK', `Feedback${newFeedbackCount ? ` (${newFeedbackCount} new)` : ''}`],
-                ['MODERATION', 'Reviews & questions'],
+                ['MODERATION', 'Reviews & stock requests'],
                 ['INSIGHTS', 'AI insights'],
                 ['STUDIO', 'Social & Studio'],
               ] as const).map(([tab, label]) => (
