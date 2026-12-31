@@ -4,7 +4,7 @@ import { subscribeApprovedReviews, subscribePublishedQuestions, submitQuestion, 
 import { useTr } from '../../lang/ui';
 
 /** Reviews, product questions, and a back-in-stock request, shown on the product page. */
-export default function ProductSocial({ productId, productName, purchasable }: { productId: string; productName: string; purchasable: boolean }) {
+export default function ProductSocial({ productId, productName, purchasable, hasOrdered }: { productId: string; productName: string; purchasable: boolean; hasOrdered: boolean }) {
   const tr = useTr();
   const [reviews, setReviews] = useState<ProductReview[]>([]);
   const [questions, setQuestions] = useState<ProductQuestion[]>([]);
@@ -40,7 +40,7 @@ export default function ProductSocial({ productId, productName, purchasable }: {
         <ul style={{ margin: 0, paddingLeft: '1.1rem', display: 'grid', gap: '0.5rem' }}>
           {reviews.map(item => <li key={item.id}><strong>{item.name}</strong> · {'★'.repeat(item.rating)}<br /><span>{item.text}</span></li>)}
         </ul>
-        <form
+        {hasOrdered && (<form
           onSubmit={event => { event.preventDefault(); void send(() => submitReview({ productId, userId, name: name.trim(), rating: Number(rating), text: text.trim() }), tr('Thank you. Your review will show after it is checked.')).then(() => setText('')); }}
           style={{ display: 'grid', gap: '0.4rem', marginTop: '0.6rem' }}
         >
@@ -50,7 +50,8 @@ export default function ProductSocial({ productId, productName, purchasable }: {
           </select>
           <textarea aria-label={tr('Your review')} placeholder={tr('Your review')} value={text} onChange={event => setText(event.target.value)} required maxLength={600} rows={3} />
           <button type="submit" className="mr-btn">{tr('Submit review')}</button>
-        </form>
+        </form>)}
+        {!hasOrdered && <p style={{ margin: '0.6rem 0 0', color: '#555', fontSize: '0.85rem' }}>{tr('Only customers who have ordered this saree can review it.')}</p>}
       </section>
 
       <section aria-label={tr('Questions')}>

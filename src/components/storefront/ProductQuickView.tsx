@@ -17,6 +17,7 @@ export default function ProductQuickView({
   variants,
   related,
   frequentlyBought = [],
+  hasOrdered = false,
   kuchuList,
   kuchuId,
   wished,
@@ -42,6 +43,7 @@ export default function ProductQuickView({
   variants: Product[];
   related: Product[];
   frequentlyBought?: Product[];
+  hasOrdered?: boolean;
   kuchuList: KuchuDesign[];
   kuchuId: string;
   wished: boolean;
@@ -191,7 +193,7 @@ export default function ProductQuickView({
           </div>
         )}
 
-        <ProductSocial productId={product.id} productName={product.name} purchasable={purchasable} />
+        <ProductSocial productId={product.id} productName={product.name} purchasable={purchasable} hasOrdered={hasOrdered} />
 
         <div className="mr-sticky-bar">
           <strong style={{ flex: 1 }}>₹{price}</strong>

@@ -1,0 +1,60 @@
+COPY ALL FILES BELOW INTO THE SAME PATHS IN YOUR REPO (complete, consistent set):
+  ROUND3_CHANGES.md
+  UPDATES_PART1.md
+  docs/SERVER_ORDERS.md
+  firestore.rules
+  firestore.rules.before-server-orders
+  index.html
+  src/App.tsx
+  src/app/catalogScroll.ts
+  src/app/hostConsent.ts
+  src/app/hostSort.ts
+  src/app/lazyPanels.tsx
+  src/app/orderSummary.ts
+  src/app/shared.ts
+  src/components/checkout/DeliveryAddressFields.tsx
+  src/components/checkout/PaymentProof.tsx
+  src/components/checkout/UpiPayBox.tsx
+  src/components/host/HostStudioPanel.tsx
+  src/components/host/ModerationPanel.tsx
+  src/components/host/ProductManagerRow.tsx
+  src/components/host/ShopperSignals.tsx
+  src/components/host/SitePagesEditor.tsx
+  src/components/orders/ShipmentTrack.tsx
+  src/components/profile/CustomerProfileModal.tsx
+  src/components/storefront/AboutSection.tsx
+  src/components/storefront/AssistantWidget.tsx
+  src/components/storefront/BottomNav.tsx
+  src/components/storefront/HomeSections.tsx
+  src/components/storefront/Icons.tsx
+  src/components/storefront/OfferBanner.tsx
+  src/components/storefront/ProductMedia.tsx
+  src/components/storefront/ProductQuickView.tsx
+  src/components/storefront/ProductRail.tsx
+  src/components/storefront/ProductSocial.tsx
+  src/components/storefront/ShareMenu.tsx
+  src/components/storefront/SiteFooter.tsx
+  src/components/storefront/SiteHeader.tsx
+  src/domain/couriers.ts
+  src/domain/deliveryEstimate.ts
+  src/domain/firestoreStore.ts
+  src/domain/types.ts
+  src/i18n.ts
+  src/lang/ui.ts
+  src/main.tsx
+  src/styles/brand.css
+  src/styles/redesign.css
+
+DELETE FROM YOUR REPO (if still present):
+  firestore.rules.server-orders
+  src/lang/dictionary.ts
+
+ROUND 19:
+  - Order progress is shown in one row (host and customer)
+  - Host order list: sort by newest, oldest, or customer name A to Z
+  - Reviews: the form appears only to customers who have ordered that saree
+    (checked in the app; the Firestore rules do not check purchase yet)
+  - Approved reviews appear in the product page's Reviews section
+
+NOT YET BUILT: gift and occasion pages, and category web addresses (needs a routing decision)
+FIRESTORE RULES: no change in this package.

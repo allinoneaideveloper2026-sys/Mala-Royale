@@ -56,6 +56,7 @@ import { ShipmentForm, ShipmentInfo, TrackButton } from './components/orders/Shi
 import type { DeliveryEstimate } from './domain/deliveryEstimate';
 import ModerationPanel from './components/host/ModerationPanel';
 import BottomNav from './components/storefront/BottomNav';
+import { HOST_ORDER_SORTS, sortHostOrders, type HostOrderSort } from './app/hostSort';
 import ToggleSwitch from './components/host/ToggleSwitch';
 import { saveOrderShipment, setProductReelEnabled, subscribeSocial, saveSocial, subscribeStudio, saveStudio, setCloudCourierSkipped, undoCloudDeliveryConfirmation, undoCloudItemPaymentVerification, reopenCloudOrder, saveShippingConfig, subscribeShippingConfig, holdCloudOrder, releaseCloudOrderHold, saveUpiSettings, uploadPaymentProof, cacheProducts, refreshProductsFresh, fetchCheckoutQrFresh, resetAiMemory, submitRefundDetails, attachCloudCourierBill, checkDeliveryPincode, createCloudOrder, confirmCloudOrderDelivery, deleteCloudDeliveryAddress, deleteEnquiry, deleteFeedback, deleteProduct, isAuthorizedHost, isConfiguredDeveloper, isConfiguredOwner, markCloudOrderNotAccepted, markCloudOrderDelivered, publishProduct, saveCloudDeliveryAddress, saveAiMemory, saveCategories, saveCloudParcelDetails, saveContactSettings, saveOrderMessage, setEnquiryStatus, setFeedbackStatus, subscribeAiMemory, subscribeCategories, subscribeContactSettings, subscribeFeedback, subscribeCheckoutQr, subscribeEnquiries, subscribeSavedAddresses, subscribeOrders, subscribeProducts, submitCloudOrderForDispatch, submitCloudCourierPayment, submitEnquiry, submitFeedback, updateOrderDelivery, updateProduct, uploadCheckoutQr, uploadProductMedia, verifyCloudPayment } from './domain/firestoreStore';
 import { INITIAL_CATALOG, LOGO_URL, DEFAULT_CATEGORIES, NEW_CATEGORY_VALUE, unitPrice, effectiveStatus, isPurchasable, maxOrderable, linkButtonStyle, STATUS_LABELS, STATUS_COLORS, mediaButtonStyle, whatsAppLink, type HostOrderTab, type HostTab, type SortKey, type CartLine } from './app/shared';
@@ -207,6 +208,7 @@ export default function App() {
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [activeOrders, setActiveOrders] = useState<Order[]>([]);
   const [hostOrderTab, setHostOrderTab] = useState<HostOrderTab>('ACTIVE');
+  const [hostSort, setHostSort] = useState<HostOrderSort>('NEWEST');
   const [customerTab, setCustomerTab] = useState<'SHOP' | 'ORDERS'>('SHOP');
   const [savedAddresses, setSavedAddresses] = useState<SavedDeliveryAddress[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState('');
@@ -2257,11 +2259,12 @@ export default function App() {
   const hostHistoryOrders = liveOrders
     .filter(order => ['DELIVERED', 'NOT_ACCEPTED', 'CANCELLED'].includes(order.stage))
     .sort(firstInFirstOut);
-  const hostVisibleOrders = hostOrderTab === 'ACTIVE'
+  const hostVisibleOrdersUnsorted = hostOrderTab === 'ACTIVE'
     ? hostActiveOrders
     : hostOrderTab === 'DISPATCHED'
       ? hostDispatchedOrders
       : hostHistoryOrders;
+  const hostVisibleOrders = sortHostOrders(hostVisibleOrdersUnsorted, hostSort);
 
   return (
     <TrContext.Provider value={tr}>
@@ -2749,6 +2752,13 @@ export default function App() {
                 {hostOrderTab === 'ACTIVE' && firebaseConfigured ? 'Incoming orders will appear here as customers submit them.' : 'No orders in this section.'}
               </p>
             ) : (
+              <>
+              <label style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', margin: '0 0 0.8rem' }}>
+                <span>Sort by</span>
+                <select aria-label="Sort orders" value={hostSort} onChange={event => setHostSort(event.target.value as HostOrderSort)}>
+                  {HOST_ORDER_SORTS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                </select>
+              </label>
               <div className="mr-order-grid">
               {hostVisibleOrders.map(ord => {
               const canDispatch = Boolean(ord.deliveryConfirmed && ord.itemPayment?.verified) && (!ord.courierBill || Boolean(ord.courierPayment?.verified));
@@ -2864,6 +2874,7 @@ export default function App() {
               );
             })}
               </div>
+              </>
             )}
             </>)}
 
@@ -3462,6 +3473,7 @@ export default function App() {
           variants={viewVariants}
           related={viewRelated}
           frequentlyBought={products.filter(item => (viewProduct?.frequentlyBoughtIds || []).includes(item.id))}
+          hasOrdered={activeOrders.some(order => order.items.some(item => item.productId === viewProduct?.id))}
           kuchuList={kuchuList}
           kuchuId={kuchuChoice[choiceKey(viewProduct)] || ''}
           fallId={fallChoice[choiceKey(viewProduct)] || ''}

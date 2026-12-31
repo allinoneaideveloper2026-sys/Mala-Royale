@@ -269,6 +269,41 @@ h1, .mr-hero h1 {
   }
 }
 
+/* ---------- order progress shown in one row (round 19) ---------- */
+.mr-timeline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.4rem 0;
+  margin: 0.6rem 0;
+}
+.mr-timeline li {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 84px;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.3rem;
+  padding: 0;
+  font-size: 0.75rem;
+}
+.mr-timeline li:before {
+  display: none;
+}
+.mr-timeline li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 11px;
+  left: calc(50% + 14px);
+  right: calc(-50% + 14px);
+  height: 2px;
+  background: #e6d9de;
+}
+.mr-timeline li.is-done:not(:last-child)::after {
+  background: #2e7d32;
+}
+
 /* ---------- phone bottom navigation and performance (round 18) ---------- */
 .mr-bottom-nav {
   display: none;
