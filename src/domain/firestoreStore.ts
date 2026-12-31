@@ -1,4 +1,5 @@
 import { cleanLink, cleanSocial, cleanStudio, type SocialLinks, type StudioData, type StudioItem } from './social';
+import type { DeliveryEstimate } from './deliveryEstimate';
 import { stateFromPincode } from './pincodeState';
 import { PAID_HELP } from './paymentProof';
 import {
@@ -1361,10 +1362,12 @@ export async function setProductReelEnabled(productId: string, enabled: boolean)
 }
 
 /** Saves the delivery partner and tracking number for an order, so the customer can open the partner's tracking page. */
-export async function saveOrderShipment(orderId: string, partner: string, trackingId: string): Promise<void> {
+export async function saveOrderShipment(orderId: string, partner: string, trackingId: string, estimate?: DeliveryEstimate, handedOverAt?: string): Promise<void> {
+  const now = new Date().toISOString();
   await updateDoc(doc(requireFirestore(), 'orders', orderId), {
-    shipment: { partner: partner.slice(0, 80), trackingId: trackingId.slice(0, 60) },
+    shipment: { partner: partner.slice(0, 80), trackingId: trackingId.slice(0, 60), handedOverAt: handedOverAt || now },
     deliveryPartner: partner.slice(0, 80),
-    updatedAt: new Date().toISOString(),
+    deliveryEstimate: estimate ?? null,
+    updatedAt: now,
   });
 }

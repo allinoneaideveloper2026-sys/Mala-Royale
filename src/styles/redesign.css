@@ -268,3 +268,41 @@ h1, .mr-hero h1 {
     display: none;
   }
 }
+
+/* ---------- catalogue browsing and host orders (round 16) ---------- */
+
+/* Product counts on the category chips (phones) */
+.mr-chip-count {
+  display: inline-block;
+  margin-left: 0.3rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--mr-tint-strong);
+  color: var(--mr-primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.mr-chip[aria-pressed=true] .mr-chip-count {
+  background: var(--mr-gold);
+  color: var(--mr-navy);
+}
+
+/* Filter section headings are highlighted so each group is easy to find */
+.mr-fp-group > summary {
+  display: block;
+  margin: 0 0 0.4rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 10px;
+  border-left: 4px solid var(--mr-gold);
+  background: linear-gradient(90deg, #fffaf0, #f6ead0);
+  color: var(--mr-primary);
+}
+
+/* Host orders: side by side on wide screens, stacked on narrow ones */
+.mr-order-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  gap: 1rem;
+  align-items: start;
+}

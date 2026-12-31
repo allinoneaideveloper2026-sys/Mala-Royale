@@ -19,6 +19,8 @@ Until this is done the website still places orders the older way, so nothing bre
 4. Try a second order with the same UTR: it must be refused.
 
 ## 4. Lock the door (only after step 3 works)
+> Done. `firestore.rules` in the project is now the server-orders version, which is the one that is live. The previous rules are kept in `firestore.rules.before-server-orders` for rollback only. Do not publish the older file.
+
 1. Firebase console > Firestore Database > **Rules**.
 2. Copy the old rules somewhere safe (to go back if needed).
 3. Paste the full content of `firestore.rules.server-orders` and press **Publish**.

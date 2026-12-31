@@ -50,7 +50,7 @@ export default function SiteHeader({
         )}
         <div style={{ display: 'flex', gap: '0.2rem', marginLeft: shopping ? 0 : 'auto' }}>
           {account && (
-            <button type="button" className="mr-icon-btn mr-account" onClick={account.onClick} aria-label={account.text || (account.signedIn ? `${tr('My profile')}: ${account.label}` : tr('Sign in'))} title={account.label}>
+            <button type="button" className="mr-icon-btn mr-account" onClick={account.onClick} aria-label={account.text || (account.signedIn ? `${tr('My profile')}: ${account.label}` : tr('Sign in'))} title={account.signedIn ? account.label : `${account.label}. This site is in English; use your browser's Google Translate for other languages.`}>
               <UserIcon />
               <span className="mr-account-label">{account.text || (account.signedIn ? tr('Profile') : tr('Sign in'))}</span>
             </button>

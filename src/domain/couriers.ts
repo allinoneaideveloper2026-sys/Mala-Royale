@@ -20,7 +20,7 @@ export function findCourier(name: string | undefined): CourierPartner | undefine
   return COURIERS.find(courier => courier.name.toLowerCase() === text || courier.aliases.some(alias => text.includes(alias)));
 }
 
-export interface Shipment { partner: string; trackingId: string }
+export interface Shipment { partner: string; trackingId: string; handedOverAt?: string }
 
 /** The courier and tracking number of an order, from the shipment record or the older courier bill. */
 export function shipmentOf(order: { shipment?: Shipment; deliveryPartner?: string; courierBill?: { courierName: string; trackingId: string } }): Shipment | undefined {

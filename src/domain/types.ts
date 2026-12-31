@@ -245,7 +245,8 @@ export interface Order {
   courierPayment?: PaymentRecord;
   deliveryPartner?: string;
   /** Delivery partner and tracking number, saved by the host. */
-  shipment?: { partner: string; trackingId: string };
+  shipment?: { partner: string; trackingId: string; handedOverAt?: string };
+  deliveryEstimate?: import('./deliveryEstimate').DeliveryEstimate;
   deliveryComments?: string;
   rejectionReason?: string;
   rejectionNote?: string;
