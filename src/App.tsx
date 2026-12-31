@@ -55,6 +55,7 @@ import { cleanLink, reelIsOn, youtubeThumb, EMPTY_SOCIAL, type SocialLinks, type
 import { ShipmentForm, ShipmentInfo, TrackButton } from './components/orders/ShipmentTrack';
 import type { DeliveryEstimate } from './domain/deliveryEstimate';
 import ModerationPanel from './components/host/ModerationPanel';
+import BottomNav from './components/storefront/BottomNav';
 import ToggleSwitch from './components/host/ToggleSwitch';
 import { saveOrderShipment, setProductReelEnabled, subscribeSocial, saveSocial, subscribeStudio, saveStudio, setCloudCourierSkipped, undoCloudDeliveryConfirmation, undoCloudItemPaymentVerification, reopenCloudOrder, saveShippingConfig, subscribeShippingConfig, holdCloudOrder, releaseCloudOrderHold, saveUpiSettings, uploadPaymentProof, cacheProducts, refreshProductsFresh, fetchCheckoutQrFresh, resetAiMemory, submitRefundDetails, attachCloudCourierBill, checkDeliveryPincode, createCloudOrder, confirmCloudOrderDelivery, deleteCloudDeliveryAddress, deleteEnquiry, deleteFeedback, deleteProduct, isAuthorizedHost, isConfiguredDeveloper, isConfiguredOwner, markCloudOrderNotAccepted, markCloudOrderDelivered, publishProduct, saveCloudDeliveryAddress, saveAiMemory, saveCategories, saveCloudParcelDetails, saveContactSettings, saveOrderMessage, setEnquiryStatus, setFeedbackStatus, subscribeAiMemory, subscribeCategories, subscribeContactSettings, subscribeFeedback, subscribeCheckoutQr, subscribeEnquiries, subscribeSavedAddresses, subscribeOrders, subscribeProducts, submitCloudOrderForDispatch, submitCloudCourierPayment, submitEnquiry, submitFeedback, updateOrderDelivery, updateProduct, uploadCheckoutQr, uploadProductMedia, verifyCloudPayment } from './domain/firestoreStore';
 import { INITIAL_CATALOG, LOGO_URL, DEFAULT_CATEGORIES, NEW_CATEGORY_VALUE, unitPrice, effectiveStatus, isPurchasable, maxOrderable, linkButtonStyle, STATUS_LABELS, STATUS_COLORS, mediaButtonStyle, whatsAppLink, type HostOrderTab, type HostTab, type SortKey, type CartLine } from './app/shared';
@@ -3415,6 +3416,13 @@ export default function App() {
       {!isStaff && (
         <SiteFooter social={social} onReport={() => setReportOpen(true)} statsOn={statsOn} onStats={on => { setStatsOn(on); setStatsEnabled(on); }} pages={sitePages} whatsapp={contactNumber} whatsappUrl={contactNumber ? whatsAppLink(contactNumber, 'Hello Mala Royale, I have a question.') : undefined} onOpen={setPageView} tr={tr} />
       )}
+      <BottomNav
+        onHome={() => { clearFilters(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+        onSearch={() => { window.scrollTo({ top: 0, behavior: 'smooth' }); window.setTimeout(() => document.querySelector<HTMLInputElement>('.mr-search input')?.focus(), 350); }}
+        onSaved={() => { setWishOnly(true); scrollToCatalog(); }}
+        onBag={() => setIsCartOpen(true)}
+        onAccount={() => setProfileOpen(true)}
+      />
       {profileOpen && googleUser && (
         <CustomerProfileModal onSignOut={() => { setProfileOpen(false); void handleSignOut(); }} loadError={profileLoadError}
           profile={customerProfile}

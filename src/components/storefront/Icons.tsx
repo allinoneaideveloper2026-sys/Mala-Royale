@@ -18,4 +18,7 @@ export const CrownIcon = () => <svg {...base}><path d="M3 8l4 4 5-7 5 7 4-4-2 11
 export const ChatIcon = () => <svg {...base}><path d="M4 5h16v11H9l-5 4V5Z" /></svg>;
 export const PinIcon = () => <svg {...base}><path d="M12 21s-6-5.2-6-10a6 6 0 0 1 12 0c0 4.8-6 10-6 10Z" /><circle cx="12" cy="11" r="2.2" /></svg>;
 export const LinkIcon = () => <svg {...base}><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>;
+export const HomeIcon = () => <svg {...base}><path d="M4 11l8-7 8 7v9H4v-9Z" /><path d="M10 20v-5h4v5" /></svg>;
+export const SearchIcon = () => <svg {...base}><circle cx="11" cy="11" r="6" /><path d="M20 20l-4.5-4.5" /></svg>;
+export const BagIcon = () => <svg {...base}><path d="M5 8h14l-1 12H6L5 8Z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>;
 export const UserIcon = () => <svg {...base}><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>;

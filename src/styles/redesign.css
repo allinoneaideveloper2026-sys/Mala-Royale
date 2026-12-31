@@ -269,6 +269,47 @@ h1, .mr-hero h1 {
   }
 }
 
+/* ---------- phone bottom navigation and performance (round 18) ---------- */
+.mr-bottom-nav {
+  display: none;
+}
+@media (max-width: 900px) {
+  .mr-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 55;
+    background: #fff;
+    border-top: 1px solid #e4dccb;
+    padding: 0.3rem 0.4rem calc(0.3rem + env(safe-area-inset-bottom, 0px));
+  }
+  .mr-bottom-nav button {
+    display: grid;
+    justify-items: center;
+    gap: 0.1rem;
+    padding: 0.2rem 0;
+    border: 0;
+    background: none;
+    color: var(--mr-primary);
+    font-size: 0.68rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .mr-bottom-nav svg {
+    width: 22px;
+    height: 22px;
+  }
+  body {
+    padding-bottom: 66px;
+  }
+  .mr-ask {
+    bottom: 78px;
+  }
+}
+
 /* ---------- phone filter bar stays in one row (round 17) ---------- */
 @media (max-width: 900px) {
   .mr-filterbar {
