@@ -59,6 +59,7 @@ import BottomNav from './components/storefront/BottomNav';
 import { HOST_ORDER_SORTS, sortHostOrders, type HostOrderSort } from './app/hostSort';
 import { toTitleCase } from './app/text';
 import { productStickers } from './app/stickers';
+import { productTone } from './app/tone';
 import ToggleSwitch from './components/host/ToggleSwitch';
 import { saveOrderShipment, setProductReelEnabled, subscribeSocial, saveSocial, subscribeStudio, saveStudio, setCloudCourierSkipped, undoCloudDeliveryConfirmation, undoCloudItemPaymentVerification, reopenCloudOrder, saveShippingConfig, subscribeShippingConfig, holdCloudOrder, releaseCloudOrderHold, saveUpiSettings, uploadPaymentProof, cacheProducts, refreshProductsFresh, fetchCheckoutQrFresh, resetAiMemory, submitRefundDetails, attachCloudCourierBill, checkDeliveryPincode, createCloudOrder, confirmCloudOrderDelivery, deleteCloudDeliveryAddress, deleteEnquiry, deleteFeedback, deleteProduct, isAuthorizedHost, isConfiguredDeveloper, isConfiguredOwner, markCloudOrderNotAccepted, markCloudOrderDelivered, publishProduct, saveCloudDeliveryAddress, saveAiMemory, saveCategories, saveCloudParcelDetails, saveContactSettings, saveOrderMessage, setEnquiryStatus, setFeedbackStatus, subscribeAiMemory, subscribeCategories, subscribeContactSettings, subscribeFeedback, subscribeCheckoutQr, subscribeEnquiries, subscribeSavedAddresses, subscribeOrders, subscribeProducts, submitCloudOrderForDispatch, submitCloudCourierPayment, submitEnquiry, submitFeedback, updateOrderDelivery, updateProduct, uploadCheckoutQr, uploadProductMedia, verifyCloudPayment } from './domain/firestoreStore';
 import { INITIAL_CATALOG, LOGO_URL, DEFAULT_CATEGORIES, NEW_CATEGORY_VALUE, unitPrice, effectiveStatus, isPurchasable, maxOrderable, linkButtonStyle, STATUS_LABELS, STATUS_COLORS, mediaButtonStyle, whatsAppLink, type HostOrderTab, type HostTab, type SortKey, type CartLine } from './app/shared';
@@ -2963,7 +2964,7 @@ export default function App() {
             <div id="mr-catalog" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.8rem', scrollMarginTop: '100px' }}>
               {firebaseLoading && products.length === 0 && Array.from({ length: 6 }, (_, index) => <div key={index} className="mr-skeleton" aria-hidden="true" style={{ height: 320 }} />)}
               {groupedProducts.map(({ key: groupKey, variants, product }) => (
-                <div key={groupKey} className="mr-card" id={`product-${product.id}`} style={{ backgroundColor: '#fff', borderRadius: '14px', overflow: 'hidden', boxShadow: highlightedProductId === product.id ? '0 0 0 3px var(--mr-gold), 0 12px 30px rgba(16,29,56,0.35)' : '0 4px 12px rgba(0,0,0,0.08)', transition: 'box-shadow 0.4s ease', display: 'flex', flexDirection: 'column' }}>
+                <div key={groupKey} className="mr-card" data-tone={productTone(product, kuchuList)} id={`product-${product.id}`} style={{ backgroundColor: '#fff', borderRadius: '14px', overflow: 'hidden', boxShadow: highlightedProductId === product.id ? '0 0 0 3px var(--mr-gold), 0 12px 30px rgba(16,29,56,0.35)' : '0 4px 12px rgba(0,0,0,0.08)', transition: 'box-shadow 0.4s ease', display: 'flex', flexDirection: 'column' }}>
                   <ProductGallery
                     key={product.id}
                     product={product}
@@ -3025,9 +3026,10 @@ export default function App() {
                         )}
                       </div>
                       {isPurchasable(product) ? (
-                        <div style={{ display: 'flex', gap: '0.4rem' }}>
+                        <div className="mr-card-buttons">
                           <button
-                            onClick={() => addWithFeedback(product, selectionFor(product))}
+                            type="button"
+                            onClick={() => (inBag.has(product.id) ? setCart(current => current.filter(line => line.product.id !== product.id)) : addWithFeedback(product, selectionFor(product)))}
                             className={inBag.has(product.id) ? 'mr-added' : undefined}
                             style={{ backgroundColor: '#fff', color: 'var(--mr-primary)', border: '1px solid var(--mr-primary)', padding: '0.45rem 0.65rem', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', transition: 'background 0.25s, color 0.25s' }}
                           >

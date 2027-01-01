@@ -459,3 +459,58 @@ h1, .mr-hero h1 {
   color: #fff !important;
   border-color: #1b7a3a !important;
 }
+
+
+/* ---------- consistent borders and standard controls (round 22) ---------- */
+/* Product tiles: border colour follows the offer or the product type */
+.mr-card[data-tone] {
+  --tone: #101d38;
+  border: 2px solid var(--tone);
+}
+.mr-card[data-tone="offer"] { --tone: #b8860b; }
+.mr-card[data-tone="fall"] { --tone: #1b7a6e; }
+.mr-card[data-tone="kuchu"] { --tone: #7a1f2b; }
+.mr-card[data-tone="saree"] { --tone: #101d38; }
+
+/* Filter menu: every group has the same structure and its own accent */
+.mr-fp-group {
+  border-left: 4px solid var(--group, #101d38);
+  padding-left: 0.6rem;
+}
+.mr-fp-group[data-group="category"] { --group: #101d38; }
+.mr-fp-group[data-group="colour"] { --group: #b8860b; }
+.mr-fp-group[data-group="price"] { --group: #7a1f2b; }
+.mr-fp-group[data-group="show"] { --group: #1b7a6e; }
+.mr-fp-group > summary {
+  font-family: var(--mr-font-display);
+  font-size: 1.02rem;
+  font-weight: 600;
+  list-style-position: inside;
+}
+
+/* Add and Buy now: same height and width on every tile */
+.mr-card-buttons {
+  display: flex;
+  gap: 0.4rem;
+  flex: 1 1 auto;
+  justify-content: flex-end;
+}
+.mr-card-buttons > button {
+  flex: 1 1 0;
+  min-width: 84px;
+  min-height: 42px;
+  padding: 0.45rem 0.5rem !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  font-size: 0.85rem;
+}
+
+/* Desktop: the hero banner uses the full width of the page */
+@media (min-width: 901px) {
+  .mr-hero img {
+    width: 100%;
+    max-width: min(1400px, 100%) !important;
+  }
+}

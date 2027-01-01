@@ -14,6 +14,7 @@ COPY ALL FILES BELOW INTO THE SAME PATHS IN YOUR REPO (complete, consistent set)
   src/app/shared.ts
   src/app/stickers.ts
   src/app/text.ts
+  src/app/tone.ts
   src/components/checkout/DeliveryAddressFields.tsx
   src/components/checkout/PaymentProof.tsx
   src/components/checkout/UpiPayBox.tsx
@@ -27,6 +28,7 @@ COPY ALL FILES BELOW INTO THE SAME PATHS IN YOUR REPO (complete, consistent set)
   src/components/storefront/AboutSection.tsx
   src/components/storefront/AssistantWidget.tsx
   src/components/storefront/BottomNav.tsx
+  src/components/storefront/FilterPanel.tsx
   src/components/storefront/HomeSections.tsx
   src/components/storefront/Icons.tsx
   src/components/storefront/OfferBanner.tsx
@@ -51,11 +53,11 @@ DELETE FROM YOUR REPO (if still present):
   firestore.rules.server-orders
   src/lang/dictionary.ts
 
-ROUND 21 (tile and casing):
-  - Product names use title case (toTitleCase); categories stay uppercase
-  - Stickers on the image: SAREE, KUCHU, ZIGZAG + FALL (same rule as the filters)
-  - Add button shows '✓ Added' for as long as the saree is in the bag
-  - Desktop tiles are compact; details are behind View more, as on phones
+ROUND 22:
+  - Add button on a tile toggles: press again to remove the saree from the bag
+  - Add and Buy now buttons are the same size on every tile
+  - Tile borders follow the type: gold for offers, teal for zigzag and fall, burgundy for Kuchu, navy for sarees
+  - Filter menu: all groups open by default, same heading style, each with its own accent colour
+  - Desktop hero banner uses the full page width
 
-NOT IN THIS PACKAGE: header redesign (Myntra-style top icons), notifications icon, cart page instead of popup.
 FIRESTORE RULES: no change in this package.
