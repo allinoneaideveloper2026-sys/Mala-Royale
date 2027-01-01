@@ -57,6 +57,8 @@ import type { DeliveryEstimate } from './domain/deliveryEstimate';
 import ModerationPanel from './components/host/ModerationPanel';
 import BottomNav from './components/storefront/BottomNav';
 import { HOST_ORDER_SORTS, sortHostOrders, type HostOrderSort } from './app/hostSort';
+import { toTitleCase } from './app/text';
+import { productStickers } from './app/stickers';
 import ToggleSwitch from './components/host/ToggleSwitch';
 import { saveOrderShipment, setProductReelEnabled, subscribeSocial, saveSocial, subscribeStudio, saveStudio, setCloudCourierSkipped, undoCloudDeliveryConfirmation, undoCloudItemPaymentVerification, reopenCloudOrder, saveShippingConfig, subscribeShippingConfig, holdCloudOrder, releaseCloudOrderHold, saveUpiSettings, uploadPaymentProof, cacheProducts, refreshProductsFresh, fetchCheckoutQrFresh, resetAiMemory, submitRefundDetails, attachCloudCourierBill, checkDeliveryPincode, createCloudOrder, confirmCloudOrderDelivery, deleteCloudDeliveryAddress, deleteEnquiry, deleteFeedback, deleteProduct, isAuthorizedHost, isConfiguredDeveloper, isConfiguredOwner, markCloudOrderNotAccepted, markCloudOrderDelivered, publishProduct, saveCloudDeliveryAddress, saveAiMemory, saveCategories, saveCloudParcelDetails, saveContactSettings, saveOrderMessage, setEnquiryStatus, setFeedbackStatus, subscribeAiMemory, subscribeCategories, subscribeContactSettings, subscribeFeedback, subscribeCheckoutQr, subscribeEnquiries, subscribeSavedAddresses, subscribeOrders, subscribeProducts, submitCloudOrderForDispatch, submitCloudCourierPayment, submitEnquiry, submitFeedback, updateOrderDelivery, updateProduct, uploadCheckoutQr, uploadProductMedia, verifyCloudPayment } from './domain/firestoreStore';
 import { INITIAL_CATALOG, LOGO_URL, DEFAULT_CATEGORIES, NEW_CATEGORY_VALUE, unitPrice, effectiveStatus, isPurchasable, maxOrderable, linkButtonStyle, STATUS_LABELS, STATUS_COLORS, mediaButtonStyle, whatsAppLink, type HostOrderTab, type HostTab, type SortKey, type CartLine } from './app/shared';
@@ -201,6 +203,7 @@ export default function App() {
   const [lastEnquiryAt, setLastEnquiryAt] = useState(0);
   // Always price the cart from the live catalog so host price changes apply immediately.
   const cart: CartLine[] = cartLines.map(line => ({ ...line, product: products.find(product => product.id === line.product.id) || line.product, ...(line.kuchu ? { kuchu: kuchuList.find(item => item.id === line.kuchu?.id) || line.kuchu } : {}), ...(line.fall ? { fall: kuchuList.find(item => item.id === line.fall?.id) || line.fall } : {}) }));
+  const inBag = new Set(cart.map(line => line.product.id));
   const unavailableLines = cart.filter(line => !products.some(product => product.id === line.product.id) || !isPurchasable(line.product) || line.quantity > maxOrderable(line.product) || (line.kuchu ? !compatibleKuchu(line.product, kuchuList).some(item => item.id === line.kuchu?.id) : false));
   const [checkoutStep, setCheckoutStep] = useState<1 | 2 | 3>(1);
   const [courierPolicyAccepted, setCourierPolicyAccepted] = useState(false);
@@ -2969,6 +2972,9 @@ export default function App() {
                     overlay={(
                       <>
                         <button type="button" className="mr-heart" aria-pressed={wishlist.has(product.id)} aria-label={tr('Save for later')} onClick={event => { event.stopPropagation(); toggleWish(product.id); }}><HeartIcon filled={wishlist.has(product.id)} /></button>
+                        <div className="mr-stickers">
+                          {productStickers(product, kuchuList).map(label => <span key={label} className="mr-sticker">{label}</span>)}
+                        </div>
                         <button type="button" className="mr-quick" onClick={event => { event.stopPropagation(); setViewProductId(product.id); trackProductView(product.id, product.category); }}>{tr('Quick view')}</button>
                       </>
                     )}
@@ -2976,7 +2982,7 @@ export default function App() {
                   <div style={{ padding: '1rem', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                     <div>
                       <span style={{ fontSize: '0.75rem', color: 'var(--mr-primary)', fontWeight: 'bold', textTransform: 'uppercase' }}>{tr(product.category)}</span>
-                      <h3 style={{ margin: '0.3rem 0', fontSize: '1.1rem' }}>{product.name}</h3>
+                      <h3 className="mr-card-name">{toTitleCase(product.name)}</h3>
                       <div className={`mr-card-more${expandedCards[product.id] ? ' is-open' : ''}`}>
                       {variants.length > 1 && (
                         <div role="group" aria-label={tr('Colours')} style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', margin: '0.3rem 0' }}>
@@ -3022,10 +3028,10 @@ export default function App() {
                         <div style={{ display: 'flex', gap: '0.4rem' }}>
                           <button
                             onClick={() => addWithFeedback(product, selectionFor(product))}
-                            className={justAdded === product.id ? 'mr-added' : undefined}
+                            className={inBag.has(product.id) ? 'mr-added' : undefined}
                             style={{ backgroundColor: '#fff', color: 'var(--mr-primary)', border: '1px solid var(--mr-primary)', padding: '0.45rem 0.65rem', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', transition: 'background 0.25s, color 0.25s' }}
                           >
-                            {justAdded === product.id ? `✓ ${tr('Added')}` : tr('+ Add')}
+                            {inBag.has(product.id) ? `✓ ${tr('Added')}` : tr('+ Add')}
                           </button>
                           <button
                             onClick={() => { const selection = selectionFor(product); buyNow(product, selection); }}

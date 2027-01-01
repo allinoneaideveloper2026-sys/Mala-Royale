@@ -12,6 +12,8 @@ COPY ALL FILES BELOW INTO THE SAME PATHS IN YOUR REPO (complete, consistent set)
   src/app/lazyPanels.tsx
   src/app/orderSummary.ts
   src/app/shared.ts
+  src/app/stickers.ts
+  src/app/text.ts
   src/components/checkout/DeliveryAddressFields.tsx
   src/components/checkout/PaymentProof.tsx
   src/components/checkout/UpiPayBox.tsx
@@ -49,13 +51,11 @@ DELETE FROM YOUR REPO (if still present):
   firestore.rules.server-orders
   src/lang/dictionary.ts
 
-ROUND 20:
-  - Reviews: customers see only reviews the host has approved (Reviews & stock requests tab)
-  - Product questions removed from the product page, host panel, store and rules.
-    Customers keep asking on WhatsApp or other channels.
-  - Review form still limited to customers who have ordered that saree.
+ROUND 21 (tile and casing):
+  - Product names use title case (toTitleCase); categories stay uppercase
+  - Stickers on the image: SAREE, KUCHU, ZIGZAG + FALL (same rule as the filters)
+  - Add button shows '✓ Added' for as long as the saree is in the bag
+  - Desktop tiles are compact; details are behind View more, as on phones
 
-FIRESTORE RULES CHANGED: firestore.rules (the questions block is removed).
-  Publish the updated rules in Firebase Console -> Firestore -> Rules,
-  or run: firebase deploy --only firestore:rules
-  Keep the published rules identical to firestore.rules in the repo.
+NOT IN THIS PACKAGE: header redesign (Myntra-style top icons), notifications icon, cart page instead of popup.
+FIRESTORE RULES: no change in this package.

@@ -398,3 +398,64 @@ h1, .mr-hero h1 {
   gap: 1rem;
   align-items: start;
 }
+
+
+/* ---------- compact product tiles on all screens (round 21) ---------- */
+/* Extra details (colours, description, Kuchu, zigzag and fall, stock, ask and share) are behind View more */
+.mr-card-more {
+  display: none;
+}
+.mr-card-more.is-open {
+  display: block;
+}
+.mr-more-toggle {
+  display: block;
+  width: 100%;
+  margin: 0.5rem 0 0.2rem;
+  padding: 0.4rem;
+  border: 1px solid var(--mr-primary);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--mr-primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mr-card-name {
+  margin: 0.2rem 0;
+  font-size: 0.98rem;
+  line-height: 1.25;
+}
+.mr-card .mr-card-name + p {
+  font-size: 0.8rem;
+}
+
+/* Stickers on the product image: SAREE, KUCHU, ZIGZAG + FALL */
+.mr-stickers {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  pointer-events: none;
+}
+.mr-sticker {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--mr-navy);
+  color: var(--mr-gold);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* In-bag state on the Add button stays visible */
+.mr-added {
+  background: #1b7a3a !important;
+  color: #fff !important;
+  border-color: #1b7a3a !important;
+}
