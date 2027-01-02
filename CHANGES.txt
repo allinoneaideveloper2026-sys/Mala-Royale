@@ -43,6 +43,7 @@ COPY ALL FILES BELOW INTO THE SAME PATHS IN YOUR REPO (complete, consistent set)
   src/components/storefront/SiteFooter.tsx
   src/components/storefront/SiteHeader.tsx
   src/components/storefront/StickerTags.tsx
+  src/components/storefront/ViewMoreHandle.tsx
   src/domain/couriers.ts
   src/domain/deliveryEstimate.ts
   src/domain/firestoreStore.ts
@@ -50,24 +51,20 @@ COPY ALL FILES BELOW INTO THE SAME PATHS IN YOUR REPO (complete, consistent set)
   src/i18n.ts
   src/lang/ui.ts
   src/main.tsx
-  src/styles/brand.css
-  src/styles/redesign.css
+  src/styles/app.css
 
 DELETE FROM YOUR REPO (if still present):
   firestore.rules.server-orders
   src/lang/dictionary.ts
+  src/styles/brand.css
+  src/styles/redesign.css
 
-ROUND 25 - OTHER UPDATES:
-  - Service worker (public/sw.js) for repeat visits
-  - Recently viewed / popular photos declare their size (less layout shift)
+ROUND 27 - STYLESHEET MERGE:
+  - brand.css and redesign.css are now one file: src/styles/app.css (same rules, same order, no visual change)
+  - src/main.tsx imports only app.css
 
-ALREADY IN THE SITE (no change needed):
-  - Public content (site pages, social, studio, contact, categories) is read once and cached;
-    only staff screens keep it live. Kuchu, discounts and products stay live (they affect prices and stock).
-
-STILL OPEN (needs a browser to test each step):
-  - Splitting the app state and memoising product cards
-  - Loading sign-in code only when needed
-  - Merging brand.css and redesign.css
-  - Gold text contrast and heading order (need the exact text elements from the page)
+NOT IN THIS PACKAGE (need details before changing):
+  - Gold text contrast and heading order: send the failing element list from a Lighthouse accessibility run
+  - Splitting the app state and memoising the product cards: to be done one screen at a time
+  - Loading sign-in code only when needed: needs a decision on what the page shows while the sign-in check runs
 FIRESTORE RULES: no change in this package.

@@ -1,8 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
-import './styles/brand.css';
-import './styles/redesign.css';
+import './styles/app.css';
 
 // Offline-ready shell and image cache for repeat visits (skipped on localhost during development)
 if ('serviceWorker' in navigator && location.hostname !== 'localhost') {

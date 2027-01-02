@@ -61,6 +61,7 @@ import { toTitleCase } from './app/text';
 import { productStickers } from './app/stickers';
 import { productTone } from './app/tone';
 import StickerTags from './components/storefront/StickerTags';
+import ViewMoreHandle from './components/storefront/ViewMoreHandle';
 import ToggleSwitch from './components/host/ToggleSwitch';
 import { saveOrderShipment, setProductReelEnabled, subscribeSocial, saveSocial, subscribeStudio, saveStudio, setCloudCourierSkipped, undoCloudDeliveryConfirmation, undoCloudItemPaymentVerification, reopenCloudOrder, saveShippingConfig, subscribeShippingConfig, holdCloudOrder, releaseCloudOrderHold, saveUpiSettings, uploadPaymentProof, cacheProducts, refreshProductsFresh, fetchCheckoutQrFresh, resetAiMemory, submitRefundDetails, attachCloudCourierBill, checkDeliveryPincode, createCloudOrder, confirmCloudOrderDelivery, deleteCloudDeliveryAddress, deleteEnquiry, deleteFeedback, deleteProduct, isAuthorizedHost, isConfiguredDeveloper, isConfiguredOwner, markCloudOrderNotAccepted, markCloudOrderDelivered, publishProduct, saveCloudDeliveryAddress, saveAiMemory, saveCategories, saveCloudParcelDetails, saveContactSettings, saveOrderMessage, setEnquiryStatus, setFeedbackStatus, subscribeAiMemory, subscribeCategories, subscribeContactSettings, subscribeFeedback, subscribeCheckoutQr, subscribeEnquiries, subscribeSavedAddresses, subscribeOrders, subscribeProducts, submitCloudOrderForDispatch, submitCloudCourierPayment, submitEnquiry, submitFeedback, updateOrderDelivery, updateProduct, uploadCheckoutQr, uploadProductMedia, verifyCloudPayment } from './domain/firestoreStore';
 import { INITIAL_CATALOG, LOGO_URL, DEFAULT_CATEGORIES, NEW_CATEGORY_VALUE, unitPrice, effectiveStatus, isPurchasable, maxOrderable, linkButtonStyle, STATUS_LABELS, STATUS_COLORS, mediaButtonStyle, whatsAppLink, type HostOrderTab, type HostTab, type SortKey, type CartLine } from './app/shared';
@@ -2979,7 +2980,7 @@ export default function App() {
                       </>
                     )}
                   />
-                  <div style={{ padding: '1rem', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                  <div className="mr-card-info" style={{ padding: '1rem', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                     <div>
                       <span style={{ fontSize: '0.75rem', color: 'var(--mr-primary)', fontWeight: 'bold', textTransform: 'uppercase' }}>{tr(product.category)}</span>
                       <div className="mr-card-price">
@@ -3022,7 +3023,7 @@ export default function App() {
                       </div>
                       </div>
                     </div>
-                    <button type="button" className="mr-more-toggle" aria-expanded={!!expandedCards[product.id]} onClick={() => setExpandedCards(current => ({ ...current, [product.id]: !current[product.id] }))}>{expandedCards[product.id] ? tr('View less') : tr('View more')}</button>
+                    <ViewMoreHandle expanded={!!expandedCards[product.id]} onChange={open => setExpandedCards(current => ({ ...current, [product.id]: open }))} />
                     <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                       {isPurchasable(product) ? (
                         <div className="mr-card-buttons">
