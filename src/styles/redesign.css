@@ -537,3 +537,73 @@ h1, .mr-hero h1 {
   aspect-ratio: 1254 / 578;
   height: auto;
 }
+
+
+/* ---------- tile layout, price at the top, labels (round 24) ---------- */
+/* Desktop tiles are square so the whole tile is visible; phones keep the taller shape */
+@media (min-width: 901px) {
+  .mr-card-media {
+    aspect-ratio: 1 / 1;
+  }
+}
+/* Price sits at the top of the tile text */
+.mr-card-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0.2rem 0 0.1rem;
+}
+/* Labels sit at the bottom-left of the photo, above Quick view, so offer tags stay visible */
+.mr-stickers {
+  position: absolute;
+  left: 8px;
+  bottom: 50px;
+  top: auto;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  pointer-events: none;
+}
+.mr-sticker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 3px 9px 3px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.3;
+}
+.mr-sticker svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+.mr-sticker--saree {
+  background: linear-gradient(135deg, #263c60, #101d38);
+  color: #d9bd83;
+}
+.mr-sticker--kuchu {
+  background: linear-gradient(135deg, #9b2335, #7a1f2b);
+  color: #fff;
+}
+.mr-sticker--fall {
+  background: linear-gradient(135deg, #2a9d8f, #1b7a6e);
+  color: #fff;
+}
+.mr-sticker--ready {
+  padding: 4px 11px 4px 8px;
+  background: linear-gradient(120deg, #f3dfa8, #d9bd83 45%, #b8860b);
+  color: #101d38;
+  font-family: var(--mr-font-display);
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}

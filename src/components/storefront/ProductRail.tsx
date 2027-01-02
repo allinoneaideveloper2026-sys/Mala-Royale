@@ -11,7 +11,7 @@ export default function ProductRail({ title, products, onOpen }: { title: string
       <div className="mr-rail">
         {products.map(product => (
           <button key={product.id} type="button" onClick={() => onOpen(product.id)}>
-            <img src={optimizeImageUrl(product.image, 480)} alt={product.name} loading="lazy" />
+            <img src={optimizeImageUrl(product.image, 480)} alt={product.name} width={480} height={600} loading="lazy" />
             <span><strong>{product.name}</strong><br />₹{product.offerPrice || product.price}</span>
           </button>
         ))}

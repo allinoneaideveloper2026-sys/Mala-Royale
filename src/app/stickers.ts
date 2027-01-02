@@ -1,16 +1,22 @@
 import type { KuchuDesign, Product } from '../domain/types';
 import { designKind } from '../domain/kuchu';
 
+export type StickerKind = 'saree' | 'kuchu' | 'fall' | 'ready';
+export interface StickerTag { kind: StickerKind; label: string }
+
 /**
- * Short labels shown on a product tile: SAREE, KUCHU and ZIGZAG + FALL.
- * Kuchu and fall use the same compatibility rule as the shop's "Kuchu available" and
- * "Zigzag (pico) and fall" filters, so the stickers and the filters always agree.
+ * Tags shown on a product photo. Kuchu and fall use the same compatibility rule as the
+ * shop's filters. A saree with Kuchu and zigzag + fall gets one combined tag.
  */
-export function productStickers(product: Product, kuchuList: KuchuDesign[]): string[] {
-  const labels: string[] = [];
-  if (/saree/i.test(product.category)) labels.push('SAREE');
+export function productStickers(product: Product, kuchuList: KuchuDesign[]): StickerTag[] {
   const compatible = kuchuList.filter(design => (product.compatibleKuchuIds || []).includes(design.id));
-  if (/kuchu/i.test(product.category) || compatible.some(design => designKind(design) === 'KUCHU')) labels.push('KUCHU');
-  if (compatible.some(design => designKind(design) === 'FALL')) labels.push('ZIGZAG + FALL');
-  return labels;
+  const isSaree = /saree/i.test(product.category);
+  const hasKuchu = /kuchu/i.test(product.category) || compatible.some(design => designKind(design) === 'KUCHU');
+  const hasFall = compatible.some(design => designKind(design) === 'FALL');
+  if (isSaree && hasKuchu && hasFall) return [{ kind: 'ready', label: 'Ready-to-drape saree' }];
+  const tags: StickerTag[] = [];
+  if (isSaree) tags.push({ kind: 'saree', label: 'Saree' });
+  if (hasKuchu) tags.push({ kind: 'kuchu', label: 'Kuchu' });
+  if (hasFall) tags.push({ kind: 'fall', label: 'Zigzag + fall' });
+  return tags;
 }

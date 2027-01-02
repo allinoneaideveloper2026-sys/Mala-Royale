@@ -7,6 +7,7 @@ COPY ALL FILES BELOW INTO THE SAME PATHS IN YOUR REPO (complete, consistent set)
   index.html
   public/brand/hero-banner-1024.webp
   public/brand/hero-banner-640.webp
+  public/sw.js
   src/App.tsx
   src/app/catalogScroll.ts
   src/app/hostConsent.ts
@@ -41,6 +42,7 @@ COPY ALL FILES BELOW INTO THE SAME PATHS IN YOUR REPO (complete, consistent set)
   src/components/storefront/ShareMenu.tsx
   src/components/storefront/SiteFooter.tsx
   src/components/storefront/SiteHeader.tsx
+  src/components/storefront/StickerTags.tsx
   src/domain/couriers.ts
   src/domain/deliveryEstimate.ts
   src/domain/firestoreStore.ts
@@ -55,18 +57,17 @@ DELETE FROM YOUR REPO (if still present):
   firestore.rules.server-orders
   src/lang/dictionary.ts
 
-ROUND 23 - PERFORMANCE AND ACCESSIBILITY (from the PageSpeed reports):
-  - Hero banner served at 640, 1024 and 1254 px (smaller download on phones and laptops)
-  - Preconnect to Cloudinary and Firebase; Google Fonts no longer block the first paint
-  - Main content area marked as the main landmark (accessibility)
-  - Product photos keep a fixed 4:5 shape, so the page does not jump as they load
+ROUND 25 - OTHER UPDATES:
+  - Service worker (public/sw.js) for repeat visits
+  - Recently viewed / popular photos declare their size (less layout shift)
 
-NOT IN THIS PACKAGE (planned as separate batches, each needs testing):
+ALREADY IN THE SITE (no change needed):
+  - Public content (site pages, social, studio, contact, categories) is read once and cached;
+    only staff screens keep it live. Kuchu, discounts and products stay live (they affect prices and stock).
+
+STILL OPEN (needs a browser to test each step):
   - Splitting the app state and memoising product cards
-  - Loading sign-in and host code only when needed
-  - Reading public content once instead of live listeners
+  - Loading sign-in code only when needed
   - Merging brand.css and redesign.css
-  - Service worker (repeat visits)
-  - Explicit width and height on the product images rendered in the grid
-  - Gold text contrast and heading order
+  - Gold text contrast and heading order (need the exact text elements from the page)
 FIRESTORE RULES: no change in this package.
