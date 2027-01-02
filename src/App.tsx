@@ -2355,7 +2355,7 @@ export default function App() {
       {!isStaff && <ValueStrip />}
 
       {/* MAIN CONTENT AREA */}
-      <div className="mr-page">
+      <div className="mr-page" role="main">
         {firebaseConfigured && firebaseLoading && <p role="status">Checking Google account and host access...</p>}
 
         {/* ------------------------------------------------------------------------- */}

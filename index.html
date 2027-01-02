@@ -15,7 +15,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <!-- Start loading the homepage hero image before the app script runs -->
-    <link rel="preload" as="image" href="./brand/hero-banner.webp" type="image/webp" fetchpriority="high" />
+    <link rel="preload" as="image" imagesrcset="./brand/hero-banner-640.webp 640w, ./brand/hero-banner-1024.webp 1024w, ./brand/hero-banner.webp 1254w" imagesizes="(max-width: 900px) 100vw, 1254px" type="image/webp" fetchpriority="high" />
+    <link rel="preconnect" href="https://res.cloudinary.com" crossorigin />
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+    <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin />
 
     <!-- Preview card when the link is shared on WhatsApp, Facebook, etc. -->
     <link rel="canonical" href="https://mala-royale.allinoneaideveloper2026.workers.dev/" />
@@ -25,7 +28,9 @@
     <meta property="og:description" content="Exclusive handcrafted sarees and custom kuchu. Order online." />
     <meta property="og:image" content="https://res.cloudinary.com/yydehgmd/image/upload/w_1200,h_630,c_pad,b_white,f_jpg/v1793990131/MalaRoyale.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
-  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <!-- Fonts load without blocking the first paint -->
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" /></noscript>
 </head>
   <body>
     <div id="root"></div>

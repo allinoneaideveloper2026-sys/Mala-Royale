@@ -514,3 +514,26 @@ h1, .mr-hero h1 {
     max-width: min(1400px, 100%) !important;
   }
 }
+
+
+/* ---------- performance and stable layout (round 23) ---------- */
+/* Small hero background (it is blurred, so the smallest size is enough) */
+.mr-hero:before {
+  background: url(../brand/hero-banner-640.webp) center / cover no-repeat;
+}
+/* Reserve the space for each product photo so the page does not jump as images load */
+.mr-card-media {
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+}
+.mr-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+/* Hero banner keeps its proportions at every width */
+.mr-hero img {
+  aspect-ratio: 1254 / 578;
+  height: auto;
+}

@@ -5,6 +5,8 @@ COPY ALL FILES BELOW INTO THE SAME PATHS IN YOUR REPO (complete, consistent set)
   firestore.rules
   firestore.rules.before-server-orders
   index.html
+  public/brand/hero-banner-1024.webp
+  public/brand/hero-banner-640.webp
   src/App.tsx
   src/app/catalogScroll.ts
   src/app/hostConsent.ts
@@ -53,11 +55,18 @@ DELETE FROM YOUR REPO (if still present):
   firestore.rules.server-orders
   src/lang/dictionary.ts
 
-ROUND 22:
-  - Add button on a tile toggles: press again to remove the saree from the bag
-  - Add and Buy now buttons are the same size on every tile
-  - Tile borders follow the type: gold for offers, teal for zigzag and fall, burgundy for Kuchu, navy for sarees
-  - Filter menu: all groups open by default, same heading style, each with its own accent colour
-  - Desktop hero banner uses the full page width
+ROUND 23 - PERFORMANCE AND ACCESSIBILITY (from the PageSpeed reports):
+  - Hero banner served at 640, 1024 and 1254 px (smaller download on phones and laptops)
+  - Preconnect to Cloudinary and Firebase; Google Fonts no longer block the first paint
+  - Main content area marked as the main landmark (accessibility)
+  - Product photos keep a fixed 4:5 shape, so the page does not jump as they load
 
+NOT IN THIS PACKAGE (planned as separate batches, each needs testing):
+  - Splitting the app state and memoising product cards
+  - Loading sign-in and host code only when needed
+  - Reading public content once instead of live listeners
+  - Merging brand.css and redesign.css
+  - Service worker (repeat visits)
+  - Explicit width and height on the product images rendered in the grid
+  - Gold text contrast and heading order
 FIRESTORE RULES: no change in this package.

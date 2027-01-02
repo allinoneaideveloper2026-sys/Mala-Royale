@@ -7,7 +7,7 @@ export function HeroBanner({ onShop, onKuchu, tr }: { onShop: () => void; onKuch
   return (
     <section className="mr-hero" aria-label="Mala Royale">
       <h1 className="mr-sr-only">Mala Royale - Where Tradition Meets Royalty</h1>
-      <img src="./brand/hero-banner.webp" alt="" width="1254" height="578" fetchPriority="high" />
+      <img src="./brand/hero-banner.webp" srcSet="./brand/hero-banner-640.webp 640w, ./brand/hero-banner-1024.webp 1024w, ./brand/hero-banner.webp 1254w" sizes="(max-width: 900px) 100vw, 1254px" alt="" width="1254" height="578" fetchPriority="high" />
       <div className="mr-hero-cta">
         <button type="button" className="mr-btn mr-btn-gold" onClick={onShop}>{tr('Shop Sarees')}</button>
         {onKuchu && <button type="button" className="mr-btn mr-btn-ghost" onClick={onKuchu}>{tr('Sarees with Kuchu')}</button>}
